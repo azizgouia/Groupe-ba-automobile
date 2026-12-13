@@ -139,8 +139,8 @@
         <h2>2. Acheteur <span class="badge" id="badge-auto-acheteur" style="display:none;">pré-rempli par OCR</span></h2>
         <div class="grid grid-2">
           <div><label>Nom et prénom</label><input name="acheteur_nom" id="f-acheteur-nom"></div>
-          <div><label>N° de permis de conduire</label><input name="acheteur_permis" id="f-acheteur-permis" placeholder="ex. T1234-150585-01"></div>
-          <div><label>Adresse complète</label><input name="acheteur_adresse" id="f-acheteur-adresse"></div>
+          <div><label>N° de permis de conduire (SAAQ)</label><input name="acheteur_permis" id="f-acheteur-permis" placeholder="ex. T1234-150585-01" style="text-transform:uppercase;"></div>
+          <div style="grid-column: 1 / -1;"><label>Adresse complète</label><input name="acheteur_adresse" id="f-acheteur-adresse"></div>
           <div><label>Téléphone</label><input name="acheteur_tel" id="f-acheteur-tel"></div>
           <div><label>Courriel</label><input name="acheteur_courriel" id="f-acheteur-courriel" type="email"></div>
         </div>
@@ -149,7 +149,7 @@
       <div class="card">
         <h2>3. Lieu et date du contrat</h2>
         <div class="grid grid-2">
-          <div><label>Lieu (ville, province)</label><input name="lieu" placeholder="ex. Montréal, QC"></div>
+          <div><label>Lieu (ville, province)</label><input name="lieu" placeholder="ex. Repentigny, QC"></div>
           <div><label>Date</label><input name="date_contrat" type="date"></div>
         </div>
       </div>
@@ -684,7 +684,6 @@ function parsePermisQuebec(rawText) {
 
   const result = { nom: '', permis: '', adresse: '' };
 
-  // Mots-clés administratifs présents sur le permis du Québec à ignorer
   const excluded = /QUÉBEC|QUEBEC|CANADA|PERMIS|CONDUIRE|CLASSE|CLASS|DATE|NAISS|EXP|DÉL|ISS|SEXE|SEX|HAUT|YEUX|EYES|SAAQ|DRIVER|LICENCE|LICENSE|COND|RESTRICT|MENTIONS|DON|ORGANES|SIGNATURE/i;
 
   // ------------------------------------------------------------------
@@ -710,7 +709,6 @@ function parsePermisQuebec(rawText) {
   // ------------------------------------------------------------------
   // 2. Extraction de l'ADRESSE (Champ 8 SAAQ, Rue, Ville, Code postal)
   // ------------------------------------------------------------------
-  // Code postal canadien tolérant aux confusions OCR (ex: J5Y 2A1 ou JSY 2AI)
   const cpRegex = /\b([ABCEGHJ-NPRSTVXY][0-9OIlS][ABCEGHJ-NPRSTV-Z])[\s\-]*([0-9OIlS][ABCEGHJ-NPRSTV-Z][0-9OIlS])\b/i;
   const streetKeywords = /\b(RUE|AV|AVE|AVENUE|BOUL|BLVD|BOULEVARD|CH|CHEMIN|RANG|RTE|ROUTE|PL|PLACE|CÔTE|COTE|ALLÉE|ALLEE|CROISS|CROISSANT|TERR|TERRASSE|IMP|IMPASSE|MONTEE|MONTÉE|ST|STREET|RD|ROAD)\b/i;
 
@@ -737,14 +735,12 @@ function parsePermisQuebec(rawText) {
 
   if (idxCp !== -1) {
     const addrParts = [];
-    // Remonter jusqu'à 2 lignes avant le code postal pour capter la rue et la ville
     const startIdx = Math.max(0, idxCp - 2);
     for (let i = startIdx; i <= idxCp; i++) {
       const candidate = cleanAddrLine(lines[i]);
       if (!candidate || candidate.length < 3) continue;
       if (excluded.test(candidate)) continue;
       if (permisRegex.test(candidate)) continue;
-      // Éviter de prendre le prénom si idxCp - 2 tombe sur le nom
       if (i < idxCp && !/\d/.test(candidate) && !streetKeywords.test(candidate) && candidate.split(' ').length === 1 && i === startIdx) {
         continue;
       }
@@ -752,14 +748,12 @@ function parsePermisQuebec(rawText) {
     }
     result.adresse = addrParts.join(', ');
   } else if (idxField8 !== -1) {
-    // Fallback 1 : si le code postal était illisible mais le champ "8" de la SAAQ est présent
     const addrParts = [cleanAddrLine(lines[idxField8])];
     if (idxField8 + 1 < lines.length && !excluded.test(lines[idxField8 + 1])) {
       addrParts.push(cleanAddrLine(lines[idxField8 + 1]));
     }
     result.adresse = addrParts.filter(Boolean).join(', ');
   } else if (idxStreet !== -1) {
-    // Fallback 2 : ligne commençant par un numéro civique (ex: "1234 RUE NOTRE-DAME")
     const addrParts = [cleanAddrLine(lines[idxStreet])];
     if (idxStreet + 1 < lines.length && !excluded.test(lines[idxStreet + 1]) && !permisRegex.test(lines[idxStreet + 1])) {
       addrParts.push(cleanAddrLine(lines[idxStreet + 1]));
@@ -778,7 +772,7 @@ function parsePermisQuebec(rawText) {
     let cleaned = lines[i].replace(/^[12][\s.):\-]+/, '').trim();
 
     if (permisRegex.test(cleaned)) continue;
-    if (/\d/.test(cleaned)) continue; // Ignore les lignes avec des chiffres (dates, numéro civique, etc.)
+    if (/\d/.test(cleaned)) continue;
     if (excluded.test(cleaned)) continue;
 
     if (/^[A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ][A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ' -]{1,35}$/.test(cleaned)) {
@@ -787,7 +781,6 @@ function parsePermisQuebec(rawText) {
   }
 
   if (nameLines.length >= 2) {
-    // Champ 1 = Nom de famille, Champ 2 = Prénom -> "Prénom NOM"
     result.nom = `${nameLines[1]} ${nameLines[0]}`;
   } else if (nameLines.length === 1) {
     result.nom = nameLines[0];
@@ -1005,7 +998,7 @@ function buildContractHTML(d) {
 
   <h2>2. ACHETEUR</h2>
   <table>
-    <tr><td class="label-cell">Nom et prénom</td><td>${g('acheteur_nom')}</td><td class="label-cell" style="width:18%">N° de permis</td><td>${g('acheteur_permis')}</td></tr>
+    <tr><td class="label-cell">Nom et prénom</td><td>${g('acheteur_nom')}</td><td class="label-cell" style="width:18%">N° de permis</td><td>${g('acheteur_permis').toUpperCase()}</td></tr>
     <tr><td class="label-cell">Adresse complète</td><td colspan="3">${g('acheteur_adresse')}</td></tr>
     <tr><td class="label-cell">Téléphone</td><td>${g('acheteur_tel')}</td><td class="label-cell">Courriel</td><td>${g('acheteur_courriel')}</td></tr>
   </table>
@@ -1160,7 +1153,8 @@ function buildContractHTML(d) {
       Date : ${dateFR('sig_commercant_date')}
     </div>
     <div class="signature-box" style="flex:1;">
-      <strong>ACHETEUR</strong><br><br>
+      <strong>ACHETEUR</strong><br>
+      <span class="small">Permis : ${g('acheteur_permis').toUpperCase()}</span><br><br>
       Nom : ${g('sig_acheteur_nom')}<br><br>
       Signature : <span style="font-family:cursive; font-size:14pt;">${g('sig_acheteur_sign')}</span><br><br>
       Date : ${dateFR('sig_acheteur_date')}

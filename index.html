@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Groupe BA Automobile inc. — Contrat de vente</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    :root { --groupe-ba: #1a3a5c; --accent: #c8102e; }
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; background: #f4f6f8; color: #222; }
+    header { background: var(--groupe-ba); color: #fff; padding: 18px 24px; }
+    header h1 { margin: 0; font-size: 1.5rem; letter-spacing: 1px; }
+    header p { margin: 4px 0 0; font-size: .85rem; opacity: .85; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+    .card { background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 20px; margin-bottom: 20px; }
+    .card h2 { margin-top: 0; font-size: 1.1rem; color: var(--groupe-ba); border-bottom: 2px solid var(--groupe-ba); padding-bottom: 6px; }
+    .grid { display: grid; gap: 12px; }
+    .grid-2 { grid-template-columns: 1fr 1fr; }
+    .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+    @media (max-width: 700px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+    label { font-size: .8rem; font-weight: 600; color: #555; display: block; margin-bottom: 3px; }
+    input, select, textarea { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: .9rem; box-sizing: border-box; font-family: inherit; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    .scan-zone { border: 2px dashed #aaa; border-radius: 8px; padding: 24px; text-align: center; background: #fafafa; cursor: pointer; transition: .2s; }
+    .scan-zone:hover { border-color: var(--accent); background: #fff5f6; }
+    .scan-zone.dragover { border-color: var(--accent); background: #ffe9ec; }
+    .scan-zone video, .scan-zone canvas, .scan-zone img { max-width: 100%; border-radius: 6px; margin-top: 10px; }
+    .btn { display: inline-block; padding: 10px 20px; border: none; border-radius: 6px; font-size: .95rem; font-weight: 600; cursor: pointer; transition: .2s; }
+    .btn-primary { background: var(--groupe-ba); color: #fff; }
+    .btn-primary:hover { background: #122a42; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover { background: #a00d25; }
+    .btn-outline { background: transparent; border: 2px solid var(--groupe-ba); color: var(--groupe-ba); }
+    .btn-outline:hover { background: var(--groupe-ba); color: #fff; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .progress { height: 8px; background: #e0e0e0; border-radius: 4px; overflow: hidden; margin: 12px 0; }
+    .progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width .3s; }
+    .status { font-size: .85rem; color: #666; margin-top: 8px; }
+    .status.ok { color: #1a7a3a; font-weight: 600; }
+    .status.err { color: var(--accent); font-weight: 600; }
+    .checkbox-group { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+    .checkbox-group label { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; font-size: .85rem; margin: 0; }
+    .checkbox-group input { width: auto; }
+    .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+    .hidden { display: none !important; }
+    .badge { display: inline-block; font-size: .7rem; padding: 2px 8px; border-radius: 10px; background: #e8edf2; color: var(--groupe-ba); font-weight: 600; }
+    .badge-auto { background: #d4edda; color: #155724; }
+    .field-auto { border-color: #28a745 !important; background: #f0fff4 !important; }
+    .consent { background: #fff8e1; border-left: 4px solid #ffc107; padding: 12px; border-radius: 4px; font-size: .85rem; margin-bottom: 16px; }
+    #preview-frame { width: 100%; height: 700px; border: 1px solid #ccc; border-radius: 6px; background: #fff; }
+    .tabs { display: flex; gap: 4px; margin-bottom: 16px; }
+    .tab { padding: 8px 16px; border-radius: 6px 6px 0 0; background: #e8edf2; cursor: pointer; font-size: .9rem; font-weight: 600; }
+    .tab.active { background: var(--groupe-ba); color: #fff; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Groupe BA Automobile inc.</h1>
+  <p>Contrat de vente — automobile d'occasion · Québec</p>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <div class="tab active" data-tab="scan">Scan du permis</div>
+    <div class="tab" data-tab="form">Formulaire</div>
+    <div class="tab" data-tab="preview">Aperçu et PDF</div>
+  </div>
+
+  <!-- ========== ONGLET SCAN ========== -->
+  <div id="tab-scan" class="tab-content">
+    <div class="card">
+      <h2>1. Scanner le permis de conduire de l'acheteur</h2>
+      <div class="consent">
+        <strong>Information sur le traitement :</strong>
+        <label><input type="checkbox" id="consent-ocr"> J'accepte le traitement temporaire de l'image dans ce navigateur afin de pré-remplir mon nom et mon adresse. L'image n'est pas téléversée vers Groupe BA Automobile inc. par cette page. Je peux aussi choisir de remplir le formulaire manuellement.</label>
+      </div>
+
+      <div class="scan-zone" id="scan-zone">
+        <p style="margin:0 0 8px; font-size:1.1rem;">Déposez une photo du permis ici</p>
+        <p style="margin:0; font-size:.85rem; color:#777;">ou cliquez pour choisir un fichier · ou utilisez la caméra</p>
+        <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" capture="environment" class="hidden">
+      </div>
+
+      <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-outline" id="btn-camera">Ouvrir la caméra</button>
+        <button class="btn btn-accent" id="btn-ocr" disabled>Extraire les données (OCR)</button>
+        <button class="btn btn-outline" id="btn-reset-scan">Réinitialiser</button>
+      </div>
+
+      <div class="progress hidden" id="ocr-progress"><div class="progress-bar" id="ocr-bar"></div></div>
+      <p class="status" id="ocr-status"></p>
+      <div id="ocr-result" class="hidden" style="margin-top:12px; padding:12px; background:#f0fff4; border-left:4px solid #28a745; border-radius:4px; font-size:.85rem;"></div>
+    </div>
+  </div>
+
+  <!-- ========== ONGLET FORMULAIRE ========== -->
+  <div id="tab-form" class="tab-content hidden">
+    <form id="contract-form">
+      <div class="card">
+        <h2>1. Commerçant</h2>
+        <div class="grid grid-2">
+          <div><label>Nom légal</label><input name="commercant_nom" value="Groupe BA Automobile inc." readonly></div>
+          <div><label>Adresse complète</label><input name="commercant_adresse"></div>
+          <div><label>Téléphone / courriel</label><input name="commercant_contact"></div>
+          <div><label>N° de permis de commerçant</label><input name="commercant_permis"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. Acheteur <span class="badge" id="badge-auto-acheteur" style="display:none;">pré-rempli par OCR</span></h2>
+        <div class="grid grid-2">
+          <div><label>Nom et prénom</label><input name="acheteur_nom" id="f-acheteur-nom"></div>
+          <div><label>Téléphone</label><input name="acheteur_tel" id="f-acheteur-tel"></div>
+          <div><label>Adresse complète</label><input name="acheteur_adresse" id="f-acheteur-adresse"></div>
+          <div><label>Courriel</label><input name="acheteur_courriel" id="f-acheteur-courriel" type="email"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>3. Lieu et date du contrat</h2>
+        <div class="grid grid-2">
+          <div><label>Lieu (ville, province)</label><input name="lieu" placeholder="ex. Montréal, QC"></div>
+          <div><label>Date</label><input name="date_contrat" type="date"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>4. Identification du véhicule</h2>
+        <div class="grid grid-3">
+          <div><label>Année</label><input name="veh_annee" type="number" min="1900" max="2100"></div>
+          <div><label>Marque</label><input name="veh_marque"></div>
+          <div><label>Modèle</label><input name="veh_modele"></div>
+        </div>
+        <div style="margin-top:12px;"><label>NIV (17 caractères)</label><input name="veh_niv" maxlength="17" pattern="[A-HJ-NPR-Z0-9]{17}" placeholder="Ex: 1HGCM82633A004352"></div>
+        <div class="grid grid-3" style="margin-top:12px;">
+          <div><label>Moteur / cylindrée</label><input name="veh_moteur"></div>
+          <div><label>Transmission</label><select name="veh_transmission"><option value="">--</option><option>Automatique</option><option>Manuelle</option><option>CVT</option></select></div>
+          <div><label>Couleur</label><input name="veh_couleur"></div>
+          <div><label>Odomètre (km)</label><input name="veh_odometre" type="number"></div>
+          <div><label>Carburant</label><select name="veh_carburant"><option value="">--</option><option>Essence</option><option>Diesel</option><option>Hybride</option><option>Électrique</option><option>GPL</option></select></div>
+          <div><label>Clés remises</label><input name="veh_cles" type="number" min="0"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>5. Prix, droits, taxes et total</h2>
+        <div class="grid grid-2">
+          <div><label>Prix de vente avant taxes ($)</label><input name="prix_vente" type="number" step="0.01" id="f-prix"></div>
+          <div><label>Droits exigibles (préciser) ($)</label><input name="droits" type="number" step="0.01" id="f-droits"></div>
+          <div><label>TPS ($)</label><input name="tps" type="number" step="0.01" id="f-tps"></div>
+          <div><label>TVQ ($)</label><input name="tvq" type="number" step="0.01" id="f-tvq"></div>
+          <div><label>Autres frais convenus ($)</label><input name="autres_frais" type="number" step="0.01" id="f-autres"></div>
+          <div><label>Total à débourser ($)</label><input name="total" type="number" step="0.01" id="f-total" readonly></div>
+        </div>
+        <p class="status" style="font-size:.8rem;">Les taxes affichées sont indicatives. Vérifiez leur assiette et les droits applicables à la transaction avant de conclure la vente.</p>
+        <button type="button" class="btn btn-outline" id="btn-calc" style="margin-top:8px;">Recalculer les taxes</button>
+      </div>
+
+      <div class="card">
+        <h2>6. Paiement</h2>
+        <div class="checkbox-group" style="margin-bottom:12px;">
+          <label><input type="checkbox" name="mode_comptant"> Comptant</label>
+          <label><input type="checkbox" name="mode_debit"> Débit</label>
+          <label><input type="checkbox" name="mode_virement"> Virement</label>
+          <label><input type="checkbox" name="mode_cheque"> Chèque certifié</label>
+          <label><input type="checkbox" name="mode_autre"> Autre : <input name="mode_autre_txt" style="width:120px; display:inline-block;"></label>
+        </div>
+        <div class="grid grid-3">
+          <div><label>Dépôt reçu ($)</label><input name="depot" type="number" step="0.01"></div>
+          <div><label>Date du dépôt</label><input name="depot_date" type="date"></div>
+          <div><label>Solde avant livraison ($)</label><input name="solde" type="number" step="0.01"></div>
+          <div><label>Date limite du solde</label><input name="solde_date" type="date"></div>
+          <div><label>Échange — Marque/modèle</label><input name="echange_modele"></div>
+          <div><label>Échange — NIV</label><input name="echange_niv"></div>
+          <div><label>Échange — Valeur ($)</label><input name="echange_valeur" type="number" step="0.01"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>7. Garanties légales et bon fonctionnement</h2>
+        <div class="grid grid-2">
+          <div>
+            <label>Catégorie sur l'étiquette</label>
+            <div class="checkbox-group">
+              <label><input type="radio" name="categorie" value="A"> A — 6 mois / 10 000 km</label>
+              <label><input type="radio" name="categorie" value="B"> B — 3 mois / 5 000 km</label>
+              <label><input type="radio" name="categorie" value="C"> C — 1 mois / 1 700 km</label>
+              <label><input type="radio" name="categorie" value="D"> D — aucune garantie de bon fonctionnement</label>
+            </div>
+          </div>
+          <div>
+            <label>Garantie conventionnelle additionnelle</label>
+            <div class="checkbox-group">
+              <label><input type="radio" name="garantie_conv" value="aucune"> Aucune</label>
+              <label><input type="radio" name="garantie_conv" value="oui"> Oui — document annexé</label>
+            </div>
+            <div style="margin-top:8px;"><label>Détails garantie conventionnelle</label><input name="garantie_conv_detail" placeholder="durée / km / couverture"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>8. État du véhicule et divulgations</h2>
+        <div class="grid grid-2">
+          <div><label>Réparations effectuées depuis prise de possession</label><textarea name="reparations" rows="2"></textarea></div>
+          <div><label>Défectuosités connues divulguées</label><textarea name="defectuosites" rows="2"></textarea></div>
+          <div><label>Usage antérieur (taxi, location, école, police, ambulance, démonstrateur, courtoisie…)</label><textarea name="usage_anterieur" rows="2"></textarea></div>
+          <div><label>Ancien propriétaire commercial ou organisme public</label><input name="ancien_proprio"></div>
+        </div>
+        <div style="margin-top:12px;">
+          <label>Kilométrage réel différent de l'odomètre ?</label>
+          <div class="checkbox-group">
+            <label><input type="radio" name="km_different" value="non"> Non</label>
+            <label><input type="radio" name="km_different" value="oui"> Oui — réel : <input name="km_reel" type="number" style="width:110px; display:inline-block;"></label>
+            <label><input type="radio" name="km_different" value="inconnu"> Inconnu</label>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <label>Déclarée gravement défectueuse par un tribunal ?</label>
+          <div class="checkbox-group">
+            <label><input type="radio" name="grave_defaut" value="non"> Non</label>
+            <label><input type="radio" name="grave_defaut" value="oui"> Oui — détails : <input name="grave_detail" style="width:240px; display:inline-block;"></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>9. Inspection et essai</h2>
+        <div class="grid grid-3">
+          <div>
+            <label>Essai routier</label>
+            <select name="essai"><option value="">--</option><option>Effectué</option><option>Refusé</option><option>Non disponible</option></select>
+            <input name="essai_raison" placeholder="Raison si non disponible" style="margin-top:4px;">
+          </div>
+          <div>
+            <label>Inspection indépendante</label>
+            <select name="inspection"><option value="">--</option><option>Effectuée — rapport annexé</option><option>Refusée</option><option>À effectuer avant livraison</option></select>
+          </div>
+          <div>
+            <label>Documents remis</label>
+            <div class="checkbox-group">
+              <label><input type="checkbox" name="doc_rapport"> Rapport</label>
+              <label><input type="checkbox" name="doc_historique"> Historique</label>
+              <label><input type="checkbox" name="doc_certificat"> Certificat de vérif. mécanique</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>10. Livraison</h2>
+        <div class="grid grid-3">
+          <div><label>Date prévue</label><input name="livraison_prevue" type="date"></div>
+          <div><label>Livraison réelle (date)</label><input name="livraison_reelle_date" type="date"></div>
+          <div><label>Livraison réelle (heure)</label><input name="livraison_reelle_heure" type="time"></div>
+          <div><label>Odomètre à la livraison (km)</label><input name="livraison_odometre" type="number"></div>
+          <div><label>Clés remises</label><input name="livraison_cles" type="number"></div>
+          <div><label>Accessoires / documents</label><input name="livraison_accessoires"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>11. Procédure en cas de problème</h2>
+        <div class="grid grid-2">
+          <div><label>Téléphone / courriel</label><input name="probleme_contact"></div>
+          <div><label>Personne-ressource</label><input name="probleme_personne"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>12. Vente d'accommodement</h2>
+        <div class="checkbox-group" style="margin-bottom:12px;">
+          <label><input type="radio" name="accommodement" value="non"> Non</label>
+          <label><input type="radio" name="accommodement" value="oui"> Oui</label>
+        </div>
+        <div class="grid grid-2">
+          <div><label>Propriétaire-vendeur (nom et adresse)</label><input name="acc_proprio"></div>
+          <div><label>Prix convenu avec le propriétaire ($)</label><input name="acc_prix" type="number" step="0.01"></div>
+          <div><label>Rémunération / frais du commerçant ($)</label><input name="acc_remuneration" type="number" step="0.01"></div>
+          <div><label>Détails des frais</label><input name="acc_details"></div>
+          <div style="grid-column:1/-1;"><label>Modalités particulières</label><textarea name="acc_modalites" rows="2"></textarea></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>13. Annexes jointes</h2>
+        <div class="checkbox-group">
+          <label><input type="checkbox" name="annexe_etiquette"> Étiquette OPC (obligatoire)</label>
+          <label><input type="checkbox" name="annexe_inspection"> Rapport d'inspection</label>
+          <label><input type="checkbox" name="annexe_historique"> Historique disponible</label>
+          <label><input type="checkbox" name="annexe_garantie"> Garantie conventionnelle</label>
+          <label><input type="checkbox" name="annexe_certificat"> Certificat de vérification mécanique</label>
+          <label><input type="checkbox" name="annexe_reparations"> Annexe réparations / divulgations</label>
+          <label><input type="checkbox" name="annexe_credit"> Contrat de crédit distinct</label>
+          <label><input type="checkbox" name="annexe_autre"> Autre : <input name="annexe_autre_txt" style="width:140px; display:inline-block;"></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>14. Signatures</h2>
+        <p style="font-size:.85rem; color:#555;">Le commerçant signe d'abord les deux exemplaires. L'acheteur doit pouvoir lire le contrat et ses annexes avant de signer à son tour à la dernière page.</p>
+        <div class="grid grid-2">
+          <div style="border:1px solid #ddd; padding:12px; border-radius:6px;">
+            <strong>Commerçant — Groupe BA Automobile inc.</strong>
+            <div style="margin-top:8px;"><label>Nom du représentant</label><input name="sig_commercant_nom"></div>
+            <div style="margin-top:8px;"><label>Signature (nom saisi)</label><input name="sig_commercant_sign"></div>
+            <div style="margin-top:8px;"><label>Date</label><input name="sig_commercant_date" type="date"></div>
+          </div>
+          <div style="border:1px solid #ddd; padding:12px; border-radius:6px;">
+            <strong>Acheteur</strong>
+            <div style="margin-top:8px;"><label>Nom</label><input name="sig_acheteur_nom"></div>
+            <div style="margin-top:8px;"><label>Signature (nom saisi)</label><input name="sig_acheteur_sign"></div>
+            <div style="margin-top:8px;"><label>Date</label><input name="sig_acheteur_date" type="date"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btn-save">Sauvegarder</button>
+        <button type="button" class="btn btn-outline" id="btn-load">Charger</button>
+        <button type="button" class="btn btn-outline" id="btn-clear">Vider</button>
+        <button type="button" class="btn btn-accent" id="btn-preview">Aperçu du PDF</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ========== ONGLET APERÇU ========== -->
+  <div id="tab-preview" class="tab-content hidden">
+    <div class="card">
+      <h2>Aperçu du contrat</h2>
+      <p class="status">Le PDF généré contient les pages 1 à 3 (page 4 — aide-mémoire — exclue).</p>
+      <iframe id="preview-frame" class="hidden"></iframe>
+      <div id="preview-placeholder" style="text-align:center; padding:40px; color:#888;">
+        <p>Remplissez le formulaire puis cliquez sur « Générer le PDF ».</p>
+      </div>
+      <div class="actions">
+        <button class="btn btn-accent" id="btn-generate-pdf">Générer le PDF</button>
+        <button class="btn btn-primary" id="btn-download-pdf" disabled>Télécharger</button>
+        <button class="btn btn-outline" id="btn-print">Imprimer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   Groupe BA Automobile inc. — Contrat de vente automobile d'occasion
+   OCR permis de conduire (Québec) + génération PDF
+   ============================================================ */
+
+const { jsPDF } = window.jspdf;
+
+/* ---------- Utilitaires ---------- */
+const $ = (sel, ctx = document) => ctx.querySelector(sel);
+const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
+
+function formatDateFR(iso) {
+  if (!iso) return '____/____/______';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+function money(v) {
+  if (v === '' || v === null || isNaN(v)) return '________ $';
+  return Number(v).toFixed(2).replace('.', ',') + ' $';
+}
+function esc(s) {
+  return (s || '').toString()
+    .replace(/&/g, '&')
+    .replace(/</g, '<')
+    .replace(/>/g, '>');
+}
+
+/* ---------- Navigation onglets ---------- */
+$$('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    $$('.tab').forEach(t => t.classList.remove('active'));
+    $$('.tab-content').forEach(c => c.classList.add('hidden'));
+    tab.classList.add('active');
+    $('#tab-' + tab.dataset.tab).classList.remove('hidden');
+  });
+});
+
+/* ============================================================
+   1. SCAN DU PERMIS + OCR
+   ============================================================ */
+
+const scanZone = $('#scan-zone');
+let fileInput = $('#file-input');
+const btnCamera = $('#btn-camera');
+const btnOcr = $('#btn-ocr');
+const btnResetScan = $('#btn-reset-scan');
+const ocrProgress = $('#ocr-progress');
+const ocrBar = $('#ocr-bar');
+const ocrStatus = $('#ocr-status');
+const ocrResult = $('#ocr-result');
+const consentOcr = $('#consent-ocr');
+
+let currentImageData = null;
+let stream = null;
+
+scanZone.addEventListener('click', (e) => {
+  if (e.target.tagName !== 'IMG' && e.target.tagName !== 'VIDEO' && e.target.tagName !== 'BUTTON') {
+    fileInput.click();
+  }
+});
+scanZone.addEventListener('dragover', (e) => { e.preventDefault(); scanZone.classList.add('dragover'); });
+scanZone.addEventListener('dragleave', () => scanZone.classList.remove('dragover'));
+scanZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  scanZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => {
+  if (fileInput.files.length) handleFile(fileInput.files[0]);
+});
+
+btnCamera.addEventListener('click', async () => {
+  if (stream) { stopCamera(); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const video = document.createElement('video');
+    video.srcObject = stream;
+    video.autoplay = true;
+    video.playsInline = true;
+    scanZone.innerHTML = '';
+    scanZone.appendChild(video);
+    const snapBtn = document.createElement('button');
+    snapBtn.className = 'btn btn-accent';
+    snapBtn.textContent = 'Capturer';
+    snapBtn.style.marginTop = '8px';
+    snapBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      currentImageData = canvas.toDataURL('image/jpeg', 0.92);
+      stopCamera();
+      showPreview(currentImageData);
+    });
+    scanZone.appendChild(snapBtn);
+    btnCamera.textContent = 'Arrêter la caméra';
+  } catch (err) {
+    ocrStatus.textContent = 'Caméra non disponible : ' + err.message;
+    ocrStatus.className = 'status err';
+  }
+});
+
+function stopCamera() {
+  if (stream) {
+    stream.getTracks().forEach(t => t.stop());
+    stream = null;
+  }
+  btnCamera.textContent = 'Ouvrir la caméra';
+}
+
+function handleFile(file) {
+  if (!file || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    ocrStatus.textContent = 'Veuillez choisir une image JPG, PNG ou WEBP.';
+    ocrStatus.className = 'status err';
+    return;
+  }
+  if (file.size > 12 * 1024 * 1024) {
+    ocrStatus.textContent = 'Image trop volumineuse. Maximum : 12 Mo.';
+    ocrStatus.className = 'status err';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    currentImageData = e.target.result;
+    showPreview(currentImageData);
+  };
+  reader.readAsDataURL(file);
+}
+
+function showPreview(dataUrl) {
+  scanZone.innerHTML = '';
+  const img = document.createElement('img');
+  img.src = dataUrl;
+  img.style.maxWidth = '100%';
+  scanZone.appendChild(img);
+  btnOcr.disabled = !consentOcr.checked;
+  ocrStatus.textContent = 'Image chargée. Cochez le consentement puis lancez l\'OCR.';
+  ocrStatus.className = 'status ok';
+}
+
+consentOcr.addEventListener('change', () => {
+  btnOcr.disabled = !consentOcr.checked || !currentImageData;
+});
+
+btnResetScan.addEventListener('click', () => {
+  currentImageData = null;
+  stopCamera();
+  scanZone.innerHTML = `
+    <p style="margin:0 0 8px; font-size:1.1rem;">Déposez une photo du permis ici</p>
+    <p style="margin:0; font-size:.85rem; color:#777;">ou cliquez pour choisir un fichier · ou utilisez la caméra</p>
+    <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" capture="environment" class="hidden">`;
+  fileInput = $('#file-input');
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files && fileInput.files.length) handleFile(fileInput.files[0]);
+  });
+  btnOcr.disabled = true;
+  ocrBar.style.width = '0%';
+  ocrStatus.textContent = '';
+  ocrResult.classList.add('hidden');
+  ocrProgress.classList.add('hidden');
+});
+
+btnOcr.addEventListener('click', async () => {
+  if (!currentImageData || !consentOcr.checked) return;
+  ocrProgress.classList.remove('hidden');
+  ocrResult.classList.add('hidden');
+  ocrStatus.textContent = 'Reconnaissance en cours…';
+  ocrStatus.className = 'status';
+  btnOcr.disabled = true;
+
+  let worker = null;
+  try {
+    worker = await Tesseract.createWorker('fra', 1, {
+      logger: m => {
+        if (m.status === 'recognizing text') {
+          ocrBar.style.width = Math.round(m.progress * 100) + '%';
+        }
+      }
+    });
+    const { data: { text } } = await worker.recognize(currentImageData);
+
+    const extracted = parsePermisQuebec(text);
+    displayOcrResult(extracted);
+
+    if (extracted.nom) {
+      $('#f-acheteur-nom').value = extracted.nom;
+      $('#f-acheteur-nom').classList.add('field-auto');
+      $('#badge-auto-acheteur').style.display = 'inline-block';
+    }
+    if (extracted.adresse) {
+      $('#f-acheteur-adresse').value = extracted.adresse;
+      $('#f-acheteur-adresse').classList.add('field-auto');
+    }
+    ocrStatus.textContent = 'OCR terminé. Vérifiez et complétez les champs manuellement.';
+    ocrStatus.className = 'status ok';
+  } catch (err) {
+    ocrStatus.textContent = 'Erreur OCR : ' + err.message;
+    ocrStatus.className = 'status err';
+  } finally {
+    if (worker) {
+      try { await worker.terminate(); } catch (e) { console.warn('Fermeture OCR :', e); }
+    }
+    btnOcr.disabled = !currentImageData || !consentOcr.checked;
+    ocrProgress.classList.add('hidden');
+  }
+});
+
+function parsePermisQuebec(rawText) {
+  const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
+  const result = { nom: '', adresse: '' };
+
+  const excluded = /QUÉBEC|CANADA|PERMIS|CLASSE|DATE|NAISSANCE|ADRESSE|SAAQ|CONDUITE|DRIVER/i;
+  const nomCandidates = lines.filter(l =>
+    /^[A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ' -]{3,}$/.test(l) &&
+    l.split(/\s+/).length >= 2 &&
+    !excluded.test(l)
+  );
+  if (nomCandidates.length) {
+    result.nom = nomCandidates[0].replace(/\s+/g, ' ').trim();
+  }
+
+  const cpRegex = /\b[A-Z]\d[A-Z][ -]?\d[A-Z]\d\b/i;
+  const idxCp = lines.findIndex(l => cpRegex.test(l));
+  if (idxCp !== -1) {
+    const addressLines = lines.slice(Math.max(0, idxCp - 2), idxCp + 1);
+    result.adresse = addressLines.join(', ').replace(/\s+/g, ' ').trim();
+  }
+
+  return result;
+}
+
+function displayOcrResult(extracted) {
+  ocrResult.classList.remove('hidden');
+  ocrResult.textContent = '';
+  const heading = document.createElement('strong');
+  heading.textContent = 'Données détectées — vérifiez-les avant de continuer :';
+  const name = document.createElement('p');
+  name.textContent = 'Nom : ' + (extracted.nom || 'non détecté');
+  const address = document.createElement('p');
+  address.textContent = 'Adresse : ' + (extracted.adresse || 'non détectée');
+  ocrResult.append(heading, name, address);
+}
+
+/* ============================================================
+   2. CALCUL AUTOMATIQUE DES TAXES
+   ============================================================ */
+$('#btn-calc').addEventListener('click', () => {
+  const prix = parseFloat($('#f-prix').value) || 0;
+  const droits = parseFloat($('#f-droits').value) || 0;
+  const autres = parseFloat($('#f-autres').value) || 0;
+  const tps = (prix + droits) * 0.05;
+  const tvq = (prix + droits) * 0.09975;
+  $('#f-tps').value = tps.toFixed(2);
+  $('#f-tvq').value = tvq.toFixed(2);
+  $('#f-total').value = (prix + droits + tps + tvq + autres).toFixed(2);
+});
+
+/* ============================================================
+   3. SAUVEGARDE / CHARGEMENT (localStorage)
+   ============================================================ */
+function getFormData() {
+  const data = {};
+  $$('#contract-form [name]').forEach(el => {
+    if (el.type === 'checkbox') {
+      data[el.name] = data[el.name] || [];
+      if (el.checked) data[el.name].push(el.value || 'on');
+    } else if (el.type === 'radio') {
+      if (el.checked) data[el.name] = el.value;
+    } else {
+      data[el.name] = el.value;
+    }
+  });
+  return data;
+}
+
+function setFormData(data) {
+  $$('#contract-form [name]').forEach(el => {
+    if (el.type === 'checkbox') {
+      el.checked = (data[el.name] || []).includes(el.value || 'on');
+    } else if (el.type === 'radio') {
+      el.checked = data[el.name] === el.value;
+    } else {
+      if (data[el.name] !== undefined) el.value = data[el.name];
+    }
+  });
+}
+
+$('#btn-save').addEventListener('click', () => {
+  localStorage.setItem('groupe_ba_contrat', JSON.stringify(getFormData()));
+  alert('Données sauvegardées localement.');
+});
+$('#btn-load').addEventListener('click', () => {
+  const raw = localStorage.getItem('groupe_ba_contrat');
+  if (!raw) return alert('Aucune sauvegarde trouvée.');
+  setFormData(JSON.parse(raw));
+  alert('Données chargées.');
+});
+$('#btn-clear').addEventListener('click', () => {
+  if (confirm('Vider tous les champs ?')) {
+    $('#contract-form').reset();
+    $$('.field-auto').forEach(e => e.classList.remove('field-auto'));
+    $('#badge-auto-acheteur').style.display = 'none';
+  }
+});
+
+/* ============================================================
+   4. GÉNÉRATION DU PDF (pages 1 à 3)
+   ============================================================ */
+$('#btn-preview').addEventListener('click', () => {
+  $$('.tab').forEach(t => t.classList.remove('active'));
+  $$('.tab-content').forEach(c => c.classList.add('hidden'));
+  $$('.tab')[2].classList.add('active');
+  $('#tab-preview').classList.remove('hidden');
+  generatePreview();
+});
+
+$('#btn-generate-pdf').addEventListener('click', generatePreview);
+
+let currentPdfBlob = null;
+
+async function generatePreview() {
+  const data = getFormData();
+  const html = buildContractHTML(data);
+
+  const iframe = $('#preview-frame');
+  iframe.classList.remove('hidden');
+  $('#preview-placeholder').classList.add('hidden');
+  iframe.srcdoc = html;
+
+  iframe.onload = async () => {
+    try {
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+
+      const pages = iframe.contentDocument.querySelectorAll('.pdf-page');
+      for (let i = 0; i < pages.length; i++) {
+        if (i > 0) pdf.addPage();
+        const canvas = await html2canvas(pages[i], {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          logging: false
+        });
+        const imgData = canvas.toDataURL('image/jpeg', 0.95);
+        const pageW = 210, pageH = 297;
+        const ratio = Math.min(pageW / canvas.width, pageH / canvas.height);
+        const w = canvas.width * ratio;
+        const h = canvas.height * ratio;
+        const x = (pageW - w) / 2;
+        const y = (pageH - h) / 2;
+        pdf.addImage(imgData, 'JPEG', x, y, w, h);
+      }
+
+      currentPdfBlob = pdf.output('blob');
+      const url = URL.createObjectURL(currentPdfBlob);
+      $('#btn-download-pdf').disabled = false;
+      $('#btn-download-pdf').onclick = () => {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Contrat_Groupe_BA_Automobile_${(data.acheteur_nom || 'client').replace(/[^a-z0-9]/gi, '_')}_${new Date().toISOString().slice(0,10)}.pdf`;
+        a.click();
+      };
+    } catch (err) {
+      console.error('Erreur PDF :', err);
+      alert('Erreur lors de la génération du PDF : ' + err.message);
+    }
+  };
+}
+
+$('#btn-print').addEventListener('click', () => {
+  const iframe = $('#preview-frame');
+  if (iframe.contentWindow) iframe.contentWindow.print();
+});
+
+/* ============================================================
+   5. CONSTRUCTION DU HTML DU CONTRAT
+   ============================================================ */
+function buildContractHTML(d) {
+  const g = (k) => esc(d[k] || '');
+  const gc = (k, val) => (d[k] || []).includes(val) ? '[X]' : '[ ]';
+  const gr = (k, val) => d[k] === val ? '[X]' : '[ ]';
+  const dateFR = (k) => d[k] ? formatDateFR(d[k]) : '____/____/______';
+
+  return `<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8">
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 9.5pt; color: #111; margin: 0; }
+  .pdf-page { width: 210mm; min-height: 297mm; padding: 14mm 16mm; page-break-after: always; position: relative; background: #fff; }
+  .pdf-page:last-child { page-break-after: auto; }
+  h1 { text-align: center; font-size: 16pt; margin: 0 0 2mm; letter-spacing: .5px; }
+  h2 { font-size: 11pt; margin: 6mm 0 2mm; padding-bottom: 1mm; border-bottom: 1.5px solid #1a3a5c; color: #1a3a5c; }
+  h3 { font-size: 10pt; margin: 4mm 0 1mm; color: #1a3a5c; }
+  .subtitle { text-align: center; font-size: 8pt; color: #555; margin-bottom: 4mm; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0; }
+  td, th { border: 1px solid #bbb; padding: 1.5mm 2mm; font-size: 9pt; vertical-align: top; }
+  th { background: #eef2f6; font-weight: 700; text-align: left; }
+  .label-cell { background: #f7f9fb; font-weight: 600; width: 38%; }
+  .center { text-align: center; }
+  .small { font-size: 8pt; color: #555; }
+  .note { font-size: 8pt; color: #444; font-style: italic; margin: 1mm 0; }
+  .signature-box { border: 1px solid #bbb; padding: 3mm; margin-top: 3mm; }
+  .footer-page { position: absolute; bottom: 6mm; left: 16mm; right: 16mm; font-size: 7pt; color: #888; display: flex; justify-content: space-between; border-top: 1px solid #ddd; padding-top: 1mm; }
+</style></head><body>
+
+<!-- ================= PAGE 1 ================= -->
+<div class="pdf-page">
+  <h1>Groupe BA Automobile inc.</h1>
+  <div class="subtitle">CONTRAT DE VENTE — AUTOMOBILE D'OCCASION<br>
+  Modèle général pour vente à un consommateur au Québec. À remplir en français, clairement et en deux exemplaires.</div>
+
+  <h2>1. COMMERÇANT</h2>
+  <table>
+    <tr><td class="label-cell">Nom légal</td><td>${g('commercant_nom') || 'Groupe BA Automobile inc.'}</td></tr>
+    <tr><td class="label-cell">Adresse complète</td><td>${g('commercant_adresse')}</td></tr>
+    <tr><td class="label-cell">Téléphone / courriel</td><td>${g('commercant_contact')}</td></tr>
+    <tr><td class="label-cell">N° de permis de commerçant de véhicules routiers</td><td>${g('commercant_permis')}</td></tr>
+  </table>
+
+  <h2>2. ACHETEUR</h2>
+  <table>
+    <tr><td class="label-cell">Nom et prénom</td><td>${g('acheteur_nom')}</td><td class="label-cell" style="width:15%">Téléphone</td><td>${g('acheteur_tel')}</td></tr>
+    <tr><td class="label-cell">Adresse complète</td><td colspan="3">${g('acheteur_adresse')}</td></tr>
+    <tr><td class="label-cell">Courriel</td><td colspan="3">${g('acheteur_courriel')}</td></tr>
+  </table>
+
+  <h2>3. LIEU ET DATE DU CONTRAT</h2>
+  <table>
+    <tr><td class="label-cell">Lieu (ville, province)</td><td>${g('lieu')}</td><td class="label-cell" style="width:12%">Date</td><td>${dateFR('date_contrat')}</td></tr>
+  </table>
+
+  <h2>4. IDENTIFICATION DU VÉHICULE</h2>
+  <table>
+    <tr><td class="label-cell">Année</td><td>${g('veh_annee')}</td><td class="label-cell">Marque</td><td>${g('veh_marque')}</td><td class="label-cell">Modèle</td><td>${g('veh_modele')}</td></tr>
+    <tr><td class="label-cell">NIV (17 caractères)</td><td colspan="5">${g('veh_niv')}</td></tr>
+    <tr><td class="label-cell">Moteur / cylindrée</td><td>${g('veh_moteur')}</td><td class="label-cell">Transmission</td><td>${g('veh_transmission')}</td><td class="label-cell">Couleur</td><td>${g('veh_couleur')}</td></tr>
+    <tr><td class="label-cell">Odomètre</td><td>${g('veh_odometre')} km</td><td class="label-cell">Carburant</td><td>${g('veh_carburant')}</td><td class="label-cell">Clés remises</td><td>${g('veh_cles')}</td></tr>
+  </table>
+
+  <h2>5. PRIX, DROITS EXIGIBLES, TAXES ET TOTAL</h2>
+  <p class="note">Détailler le prix du véhicule, les droits exigibles en vertu d'une loi fédérale ou provinciale, les taxes et tout autre montant réellement exigé. Décrire tout frais additionnel.</p>
+  <table>
+    <tr><th>Poste</th><th style="width:30%">Montant</th></tr>
+    <tr><td>Prix de vente avant taxes</td><td>${money(d.prix_vente)}</td></tr>
+    <tr><td>Droits exigibles par la loi (préciser)</td><td>${money(d.droits)}</td></tr>
+    <tr><td>TPS (5 %)</td><td>${money(d.tps)}</td></tr>
+    <tr><td>TVQ (9,975 %)</td><td>${money(d.tvq)}</td></tr>
+    <tr><td>Autres frais convenus et détaillés</td><td>${money(d.autres_frais)}</td></tr>
+    <tr style="font-weight:700; background:#eef2f6;"><td>TOTAL À DÉBOURSER</td><td>${money(d.total)}</td></tr>
+  </table>
+
+  <h2>6. PAIEMENT</h2>
+  <table>
+    <tr><td class="label-cell">Mode de paiement</td><td>${gc('mode_comptant','on')} Comptant   ${gc('mode_debit','on')} Débit   ${gc('mode_virement','on')} Virement   ${gc('mode_cheque','on')} Chèque certifié   ${gc('mode_autre','on')} Autre : ${g('mode_autre_txt')}</td></tr>
+    <tr><td class="label-cell">Dépôt reçu</td><td>${money(d.depot)} — Date : ${dateFR('depot_date')}</td></tr>
+    <tr><td class="label-cell">Solde avant livraison</td><td>${money(d.solde)} — Date limite : ${dateFR('solde_date')}</td></tr>
+    <tr><td class="label-cell">Échange, s'il y a lieu</td><td>Marque/modèle/NIV : ${g('echange_modele')} / ${g('echange_niv')} — Valeur : ${money(d.echange_valeur)}</td></tr>
+  </table>
+  <p class="note">Financement : si la transaction constitue une vente à tempérament ou un crédit consenti à l'acheteur, les documents et mentions propres au crédit doivent être établis séparément. Ce contrat ne les remplace pas.</p>
+
+  <h2>7. GARANTIES LÉGALES ET BON FONCTIONNEMENT</h2>
+  <p class="note">La vente demeure assujettie aux garanties prévues par la Loi sur la protection du consommateur et le Code civil du Québec, notamment les garanties d'usage, de durée raisonnable et contre les vices cachés. Elles s'appliquent automatiquement lorsque la loi le prévoit. « Vendu tel quel », « sans garantie » ou une renonciation de l'acheteur ne supprime pas les garanties légales.</p>
+  <p class="note">La garantie légale de bon fonctionnement commence à la livraison : catégorie A — 6 mois ou 10 000 km; B — 3 mois ou 5 000 km; C — 1 mois ou 1 700 km, selon la première limite atteinte. La catégorie D n'a pas cette garantie de bon fonctionnement, mais reste assujettie aux autres garanties légales applicables.</p>
+
+  <div class="footer-page"><span>Groupe BA Automobile inc. — Contrat automobile d'occasion</span><span>Page 1</span></div>
+</div>
+
+<!-- ================= PAGE 2 ================= -->
+<div class="pdf-page">
+  <h2 style="margin-top:0;">7. GARANTIES (suite)</h2>
+  <table>
+    <tr><td class="label-cell">Catégorie sur l'étiquette</td><td>${gr('categorie','A')} A   ${gr('categorie','B')} B   ${gr('categorie','C')} C   ${gr('categorie','D')} D</td></tr>
+    <tr><td class="label-cell">Garantie conventionnelle additionnelle</td><td>${gr('garantie_conv','aucune')} Aucune   ${gr('garantie_conv','oui')} Oui — document détaillé annexé</td></tr>
+    <tr><td class="label-cell">Détails garantie conventionnelle</td><td>${g('garantie_conv_detail')}</td></tr>
+  </table>
+
+  <h2>8. ÉTAT DU VÉHICULE ET DIVULGATIONS</h2>
+  <table>
+    <tr><th style="width:38%">Renseignements</th><th>Déclarations / détails</th></tr>
+    <tr><td class="label-cell">Réparations effectuées depuis que le commerçant est en possession du véhicule</td><td>${g('reparations')}</td></tr>
+    <tr><td class="label-cell">Défectuosités connues divulguées</td><td>${g('defectuosites')}</td></tr>
+    <tr><td class="label-cell">Usage antérieur : taxi, location, école de conduite, police, ambulance, démonstrateur, véhicule de courtoisie, etc.</td><td>${g('usage_anterieur')}</td></tr>
+    <tr><td class="label-cell">Ancien propriétaire commercial ou organisme public, s'il y a lieu</td><td>${g('ancien_proprio')}</td></tr>
+    <tr><td class="label-cell">Kilométrage réel différent de l'odomètre ?</td><td>${gr('km_different','non')} Non   ${gr('km_different','oui')} Oui — réel : ${g('km_reel')} km   ${gr('km_different','inconnu')} Inconnu</td></tr>
+    <tr><td class="label-cell">Déclarée gravement défectueuse par un tribunal ?</td><td>${gr('grave_defaut','non')} Non   ${gr('grave_defaut','oui')} Oui — détails : ${g('grave_detail')}</td></tr>
+  </table>
+
+  <h2>9. INSPECTION ET ESSAI</h2>
+  <p class="note">L'acheteur a eu la possibilité d'examiner le véhicule, d'effectuer un essai routier et de demander une inspection indépendante. Le fait d'avoir inspecté ou choisi de ne pas inspecter ne constitue pas une renonciation aux garanties légales.</p>
+  <table>
+    <tr><td class="label-cell">Essai routier</td><td>${g('essai')} ${d.essai_raison ? '— raison : ' + esc(d.essai_raison) : ''}</td></tr>
+    <tr><td class="label-cell">Inspection indépendante</td><td>${g('inspection')}</td></tr>
+    <tr><td class="label-cell">Documents remis</td><td>${gc('doc_rapport','on')} Rapport   ${gc('doc_historique','on')} Historique disponible   ${gc('doc_certificat','on')} Certificat de vérification mécanique si requis</td></tr>
+  </table>
+
+  <h2>10. LIVRAISON</h2>
+  <table>
+    <tr><td class="label-cell">Date prévue</td><td>${dateFR('livraison_prevue')}</td><td class="label-cell">Livraison réelle</td><td>${dateFR('livraison_reelle_date')} à ${g('livraison_reelle_heure')}</td></tr>
+    <tr><td class="label-cell">Odomètre à la livraison</td><td>${g('livraison_odometre')} km</td><td class="label-cell">Clés remises</td><td>${g('livraison_cles')}</td></tr>
+    <tr><td class="label-cell">Accessoires / documents</td><td colspan="3">${g('livraison_accessoires')}</td></tr>
+  </table>
+  <p class="note">La garantie de bon fonctionnement, lorsqu'elle s'applique, débute à la livraison.</p>
+
+  <h2>11. PROCÉDURE EN CAS DE PROBLÈME</h2>
+  <p class="note">L'acheteur peut joindre le commerçant dès l'apparition d'un problème en décrivant le symptôme, la date et les circonstances. Le commerçant traite la demande conformément aux garanties applicables. Cette procédure ne limite aucun recours légal.</p>
+  <table>
+    <tr><td class="label-cell">Téléphone / courriel</td><td>${g('probleme_contact')}</td></tr>
+    <tr><td class="label-cell">Personne-ressource</td><td>${g('probleme_personne')}</td></tr>
+  </table>
+
+  <h2>12. VENTE D'ACCOMMODEMENT — SI APPLICABLE</h2>
+  <table>
+    <tr><td class="label-cell">Le commerçant agit-il comme intermédiaire pour la vente de l'ancien véhicule d'un consommateur ?</td><td>${gr('accommodement','non')} Non   ${gr('accommodement','oui')} Oui</td></tr>
+    <tr><td class="label-cell">Propriétaire-vendeur (nom et adresse)</td><td>${g('acc_proprio')}</td></tr>
+    <tr><td class="label-cell">Prix convenu avec le propriétaire</td><td>${money(d.acc_prix)}</td></tr>
+    <tr><td class="label-cell">Rémunération / frais du commerçant</td><td>${money(d.acc_remuneration)} — détails : ${g('acc_details')}</td></tr>
+    <tr><td class="label-cell">Modalités particulières</td><td>${g('acc_modalites')}</td></tr>
+  </table>
+
+  <h2>13. ANNEXES JOINTES</h2>
+  <p>${gc('annexe_etiquette','on')} Étiquette OPC du véhicule (obligatoire)   ${gc('annexe_inspection','on')} Rapport d'inspection   ${gc('annexe_historique','on')} Historique disponible   ${gc('annexe_garantie','on')} Garantie conventionnelle, si offerte   ${gc('annexe_certificat','on')} Certificat de vérification mécanique, si requis   ${gc('annexe_reparations','on')} Annexe de réparations / divulgations   ${gc('annexe_credit','on')} Contrat de crédit distinct, si applicable   ${gc('annexe_autre','on')} Autre : ${g('annexe_autre_txt')}</p>
+
+  <div class="footer-page"><span>Groupe BA Automobile inc. — Contrat automobile d'occasion</span><span>Page 2</span></div>
+</div>
+
+<!-- ================= PAGE 3 ================= -->
+<div class="pdf-page">
+  <h1>Groupe BA Automobile inc.</h1>
+  <h2 style="text-align:center; border:none;">ANNEXE A — ÉTIQUETTE RÉGLEMENTAIRE DU VÉHICULE</h2>
+  <p class="small">À compléter pour le véhicule vendu. Cette annexe doit être jointe au contrat et l'étiquette doit aussi être apposée sur le véhicule offert en vente, lisible de l'extérieur.</p>
+
+  <table>
+    <tr><td class="label-cell">Prix de vente affiché</td><td>${money(d.prix_vente)}</td></tr>
+    <tr><td class="label-cell">Année</td><td>${g('veh_annee')}</td></tr>
+    <tr><td class="label-cell">Marque</td><td>${g('veh_marque')}</td></tr>
+    <tr><td class="label-cell">Modèle</td><td>${g('veh_modele')}</td></tr>
+    <tr><td class="label-cell">NIV</td><td>${g('veh_niv')}</td></tr>
+    <tr><td class="label-cell">Cylindrée moteur</td><td>${g('veh_moteur')}</td></tr>
+    <tr><td class="label-cell">Odomètre</td><td>${g('veh_odometre')} km</td></tr>
+    <tr><td class="label-cell">Km réels si différents</td><td>${g('km_reel')} km</td></tr>
+    <tr><td class="label-cell">Catégorie</td><td>${gr('categorie','A')} A   ${gr('categorie','B')} B   ${gr('categorie','C')} C   ${gr('categorie','D')} D</td></tr>
+  </table>
+
+  <h3>RÉPARATIONS EFFECTUÉES DEPUIS LA PRISE DE POSSESSION</h3>
+  <table><tr><td style="height:18mm;">${g('reparations')}</td></tr></table>
+
+  <h3>DÉFECTUOSITÉS ET ÉVALUATION DU COÛT, S'IL Y A LIEU</h3>
+  <table>
+    <tr><td class="label-cell">Défectuosité</td><td>${g('defectuosites')}</td></tr>
+    <tr><td class="label-cell">Coût évalué</td><td>________ $</td></tr>
+  </table>
+  <p class="note">Si une défectuosité est inscrite avec une évaluation de coût, le commerçant est lié par cette évaluation conformément à la loi.</p>
+
+  <h3>UTILISATIONS ANTÉRIEURES — COCHER ET DÉTAILLER</h3>
+  <p>${gc('usage_taxi','on')} Taxi / transport rémunéré   ${gc('usage_ecole','on')} École de conduite   ${gc('usage_police','on')} Police   ${gc('usage_ambulance','on')} Ambulance   ${gc('usage_location','on')} Location   ${gc('usage_courtoisie','on')} Véhicule pour la clientèle   ${gc('usage_demo','on')} Démonstrateur</p>
+  <p>Identité du commerce ou organisme propriétaire / locataire, s'il y a lieu : ${g('ancien_proprio')}</p>
+
+  <h3>AUTRES MENTIONS</h3>
+  <p>Déclarée gravement défectueuse par un tribunal ? ${gr('grave_defaut','non')} Non   ${gr('grave_defaut','oui')} Oui — détails : ${g('grave_detail')}</p>
+  <p>Certificat de vérification mécanique remis à la signature si requis ? ${gc('doc_certificat','on')} Oui   ${gc('doc_certificat','non')} Non applicable   ${gc('doc_certificat','remettre')} À remettre</p>
+
+  <h3>GARANTIE — CARACTÉRISTIQUES</h3>
+  <p>Bon fonctionnement : A — 6 mois ou 10 000 km; B — 3 mois ou 5 000 km; C — 1 mois ou 1 700 km, selon la première limite atteinte. Catégorie D : aucune garantie de bon fonctionnement prévue à l'article 159, sans supprimer les autres garanties légales applicables.</p>
+  <p>Garantie conventionnelle additionnelle : ${gr('garantie_conv','aucune')} Aucune   ${gr('garantie_conv','oui')} Oui — durée / kilométrage / couverture : ${g('garantie_conv_detail')}</p>
+
+  <h2>14. SIGNATURES — APRÈS TOUTES LES CLAUSES ET ANNEXES</h2>
+  <p class="note">Le commerçant signe d'abord les deux exemplaires. L'acheteur doit pouvoir lire le contrat et toutes ses annexes avant de signer à son tour à la dernière page. Un exemplaire complet est remis immédiatement à l'acheteur et l'autre est conservé par le commerçant.</p>
+
+  <div style="display:flex; gap:6mm; margin-top:4mm;">
+    <div class="signature-box" style="flex:1;">
+      <strong>COMMERÇANT — Groupe BA Automobile inc.</strong><br><br>
+      Nom du représentant : ${g('sig_commercant_nom')}<br><br>
+      Signature : <span style="font-family:cursive; font-size:14pt;">${g('sig_commercant_sign')}</span><br><br>
+      Date : ${dateFR('sig_commercant_date')}
+    </div>
+    <div class="signature-box" style="flex:1;">
+      <strong>ACHETEUR</strong><br><br>
+      Nom : ${g('sig_acheteur_nom')}<br><br>
+      Signature : <span style="font-family:cursive; font-size:14pt;">${g('sig_acheteur_sign')}</span><br><br>
+      Date : ${dateFR('sig_acheteur_date')}
+    </div>
+  </div>
+
+  <div class="footer-page"><span>Groupe BA Automobile inc. — Contrat automobile d'occasion</span><span>Page 3</span></div>
+</div>
+
+</body></html>`;
+}
+</script>
+</body>
+</html>
+```[cite: 2]

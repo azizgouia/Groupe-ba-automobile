@@ -24,10 +24,34 @@
     label { font-size: .8rem; font-weight: 600; color: #555; display: block; margin-bottom: 3px; }
     input, select, textarea { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: .9rem; box-sizing: border-box; font-family: inherit; }
     input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
-    .scan-zone { border: 2px dashed #aaa; border-radius: 8px; padding: 24px; text-align: center; background: #fafafa; cursor: pointer; transition: .2s; }
+    .scan-zone { position: relative; border: 2px dashed #aaa; border-radius: 8px; padding: 24px; text-align: center; background: #fafafa; cursor: pointer; transition: .2s; overflow: hidden; }
     .scan-zone:hover { border-color: var(--accent); background: #fff5f6; }
     .scan-zone.dragover { border-color: var(--accent); background: #ffe9ec; }
-    .scan-zone video, .scan-zone canvas, .scan-zone img { max-width: 100%; border-radius: 6px; margin-top: 10px; }
+    .scan-zone video, .scan-zone canvas, .scan-zone img { max-width: 100%; max-height: 420px; border-radius: 6px; margin-top: 6px; display: block; margin-left: auto; margin-right: auto; }
+    .camera-wrapper { position: relative; display: inline-block; width: 100%; max-width: 560px; }
+    .card-guide {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 84%;
+      aspect-ratio: 1.586 / 1;
+      border: 3px solid #00e676;
+      border-radius: 12px;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+    .card-guide::after {
+      content: "Alignez le permis dans le cadre";
+      position: absolute;
+      bottom: -26px; left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.75);
+      color: #fff;
+      font-size: .75rem;
+      padding: 2px 10px;
+      border-radius: 10px;
+      white-space: nowrap;
+    }
     .btn { display: inline-block; padding: 10px 20px; border: none; border-radius: 6px; font-size: .95rem; font-weight: 600; cursor: pointer; transition: .2s; }
     .btn-primary { background: var(--groupe-ba); color: #fff; }
     .btn-primary:hover { background: #122a42; }
@@ -54,6 +78,8 @@
     .tabs { display: flex; gap: 4px; margin-bottom: 16px; }
     .tab { padding: 8px 16px; border-radius: 6px 6px 0 0; background: #e8edf2; cursor: pointer; font-size: .9rem; font-weight: 600; }
     .tab.active { background: var(--groupe-ba); color: #fff; }
+    details.raw-ocr { margin-top: 8px; font-size: .8rem; color: #444; }
+    details.raw-ocr pre { background: #fff; border: 1px solid #cce5ff; padding: 8px; border-radius: 4px; white-space: pre-wrap; max-height: 150px; overflow-y: auto; }
   </style>
 </head>
 <body>
@@ -75,23 +101,23 @@
       <h2>1. Scanner le permis de conduire de l'acheteur</h2>
       <div class="consent">
         <strong>Information sur le traitement :</strong>
-        <label><input type="checkbox" id="consent-ocr"> J'accepte le traitement temporaire de l'image dans ce navigateur afin de pré-remplir mon nom et mon adresse. L'image n'est pas téléversée vers Groupe BA Automobile inc. par cette page. Je peux aussi choisir de remplir le formulaire manuellement.</label>
+        <label style="display:inline; font-weight:400;"><input type="checkbox" id="consent-ocr" style="width:auto;"> J'accepte le traitement temporaire de l'image dans ce navigateur afin de pré-remplir le nom et l'adresse. L'image n'est pas téléversée vers Groupe BA Automobile inc. par cette page.</label>
       </div>
 
       <div class="scan-zone" id="scan-zone">
         <p style="margin:0 0 8px; font-size:1.1rem;">Déposez une photo du permis ici</p>
-        <p style="margin:0; font-size:.85rem; color:#777;">ou cliquez pour choisir un fichier · ou utilisez la caméra</p>
-        <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" capture="environment" class="hidden">
+        <p style="margin:0; font-size:.85rem; color:#777;">ou cliquez pour choisir une photo · ou utilisez le bouton caméra ci-dessous</p>
+        <input type="file" id="file-input" accept="image/*" class="hidden">
       </div>
 
       <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="btn btn-outline" id="btn-camera">Ouvrir la caméra</button>
-        <button class="btn btn-accent" id="btn-ocr" disabled>Extraire les données (OCR)</button>
-        <button class="btn btn-outline" id="btn-reset-scan">Réinitialiser</button>
+        <button type="button" class="btn btn-outline" id="btn-camera">Ouvrir la caméra</button>
+        <button type="button" class="btn btn-accent" id="btn-ocr" disabled>Extraire les données (OCR)</button>
+        <button type="button" class="btn btn-outline" id="btn-reset-scan">Réinitialiser</button>
       </div>
 
       <div class="progress hidden" id="ocr-progress"><div class="progress-bar" id="ocr-bar"></div></div>
-      <p class="status" id="ocr-status"></p>
+      <p class="status" id="ocr-status">Conseil : placez le permis bien à plat, sans reflet direct, dans un endroit bien éclairé.</p>
       <div id="ocr-result" class="hidden" style="margin-top:12px; padding:12px; background:#f0fff4; border-left:4px solid #28a745; border-radius:4px; font-size:.85rem;"></div>
     </div>
   </div>
@@ -337,9 +363,9 @@
         <p>Remplissez le formulaire puis cliquez sur « Générer le PDF ».</p>
       </div>
       <div class="actions">
-        <button class="btn btn-accent" id="btn-generate-pdf">Générer le PDF</button>
-        <button class="btn btn-primary" id="btn-download-pdf" disabled>Télécharger</button>
-        <button class="btn btn-outline" id="btn-print">Imprimer</button>
+        <button type="button" class="btn btn-accent" id="btn-generate-pdf">Générer le PDF</button>
+        <button type="button" class="btn btn-primary" id="btn-download-pdf" disabled>Télécharger</button>
+        <button type="button" class="btn btn-outline" id="btn-print">Imprimer</button>
       </div>
     </div>
   </div>
@@ -384,7 +410,7 @@ $$('.tab').forEach(tab => {
 });
 
 /* ============================================================
-   1. SCAN DU PERMIS + OCR
+   1. SCAN DU PERMIS + PRÉTRAITEMENT + OCR SAAQ QUÉBEC
    ============================================================ */
 
 const scanZone = $('#scan-zone');
@@ -419,32 +445,75 @@ fileInput.addEventListener('change', () => {
 
 btnCamera.addEventListener('click', async () => {
   if (stream) { stopCamera(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    ocrStatus.textContent = 'Caméra directe non supportée par ce navigateur (vérifiez le HTTPS) ou utilisez « Déposez une photo » pour ouvrir l’appareil photo.';
+    ocrStatus.className = 'status err';
+    return;
+  }
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: 'environment' },
+        width: { ideal: 1920 },
+        height: { ideal: 1080 }
+      },
+      audio: false
+    });
+
+    // Activation autofocus continu si supporté par le capteur
+    const track = stream.getVideoTracks()[0];
+    if (track && track.getCapabilities) {
+      const caps = track.getCapabilities();
+      if (caps.focusMode && caps.focusMode.includes('continuous')) {
+        track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+      }
+    }
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'camera-wrapper';
+
     const video = document.createElement('video');
     video.srcObject = stream;
     video.autoplay = true;
     video.playsInline = true;
+    video.muted = true;
+
+    const guide = document.createElement('div');
+    guide.className = 'card-guide';
+
+    wrapper.append(video, guide);
     scanZone.innerHTML = '';
-    scanZone.appendChild(video);
+    scanZone.appendChild(wrapper);
+
     const snapBtn = document.createElement('button');
+    snapBtn.type = 'button';
     snapBtn.className = 'btn btn-accent';
-    snapBtn.textContent = 'Capturer';
-    snapBtn.style.marginTop = '8px';
+    snapBtn.textContent = 'Capturer le permis';
+    snapBtn.style.marginTop = '14px';
     snapBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      const vw = video.videoWidth || 1280;
+      const vh = video.videoHeight || 720;
       const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      canvas.getContext('2d').drawImage(video, 0, 0);
-      currentImageData = canvas.toDataURL('image/jpeg', 0.92);
+      // Recadrage centré sur le cadre du permis (84% largeur, ratio 1.586)
+      const cropW = Math.round(vw * 0.86);
+      const cropH = Math.min(vh, Math.round(cropW / 1.586));
+      const sx = Math.round((vw - cropW) / 2);
+      const sy = Math.round((vh - cropH) / 2);
+
+      canvas.width = cropW;
+      canvas.height = cropH;
+      canvas.getContext('2d').drawImage(video, sx, sy, cropW, cropH, 0, 0, cropW, cropH);
+      currentImageData = canvas.toDataURL('image/png');
       stopCamera();
       showPreview(currentImageData);
     });
     scanZone.appendChild(snapBtn);
     btnCamera.textContent = 'Arrêter la caméra';
+    ocrStatus.textContent = 'Alignez le permis de conduire dans le cadre vert puis cliquez sur « Capturer le permis ».';
+    ocrStatus.className = 'status';
   } catch (err) {
-    ocrStatus.textContent = 'Caméra non disponible : ' + err.message;
+    ocrStatus.textContent = 'Impossible d\'accéder à la caméra (' + err.message + '). Cliquez dans la zone grise pour utiliser l\'appareil photo du téléphone.';
     ocrStatus.className = 'status err';
   }
 });
@@ -458,13 +527,13 @@ function stopCamera() {
 }
 
 function handleFile(file) {
-  if (!file || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-    ocrStatus.textContent = 'Veuillez choisir une image JPG, PNG ou WEBP.';
+  if (!file || !file.type.startsWith('image/')) {
+    ocrStatus.textContent = 'Veuillez choisir une image valide (JPG, PNG, WEBP, HEIC).';
     ocrStatus.className = 'status err';
     return;
   }
-  if (file.size > 12 * 1024 * 1024) {
-    ocrStatus.textContent = 'Image trop volumineuse. Maximum : 12 Mo.';
+  if (file.size > 15 * 1024 * 1024) {
+    ocrStatus.textContent = 'Image trop volumineuse. Maximum : 15 Mo.';
     ocrStatus.className = 'status err';
     return;
   }
@@ -480,10 +549,11 @@ function showPreview(dataUrl) {
   scanZone.innerHTML = '';
   const img = document.createElement('img');
   img.src = dataUrl;
-  img.style.maxWidth = '100%';
   scanZone.appendChild(img);
   btnOcr.disabled = !consentOcr.checked;
-  ocrStatus.textContent = 'Image chargée. Cochez le consentement puis lancez l\'OCR.';
+  ocrStatus.textContent = consentOcr.checked
+    ? 'Photo prête. Cliquez sur « Extraire les données (OCR) ».'
+    : 'Photo chargée. Cochez la case de consentement ci-dessus puis cliquez sur « Extraire les données (OCR) ».';
   ocrStatus.className = 'status ok';
 }
 
@@ -496,52 +566,99 @@ btnResetScan.addEventListener('click', () => {
   stopCamera();
   scanZone.innerHTML = `
     <p style="margin:0 0 8px; font-size:1.1rem;">Déposez une photo du permis ici</p>
-    <p style="margin:0; font-size:.85rem; color:#777;">ou cliquez pour choisir un fichier · ou utilisez la caméra</p>
-    <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" capture="environment" class="hidden">`;
+    <p style="margin:0; font-size:.85rem; color:#777;">ou cliquez pour choisir une photo · ou utilisez le bouton caméra ci-dessous</p>
+    <input type="file" id="file-input" accept="image/*" class="hidden">`;
   fileInput = $('#file-input');
   fileInput.addEventListener('change', () => {
     if (fileInput.files && fileInput.files.length) handleFile(fileInput.files[0]);
   });
   btnOcr.disabled = true;
   ocrBar.style.width = '0%';
-  ocrStatus.textContent = '';
+  ocrStatus.textContent = 'Conseil : placez le permis bien à plat, sans reflet direct, dans un endroit bien éclairé.';
+  ocrStatus.className = 'status';
   ocrResult.classList.add('hidden');
   ocrProgress.classList.add('hidden');
 });
+
+/* Prétraitement de l'image (redimensionnement optimal + niveaux de gris + contraste) */
+function preprocessImageForOcr(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const targetWidth = Math.min(2000, Math.max(1200, img.width));
+      const scale = targetWidth / img.width;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = imageData.data;
+      const contrast = 1.45; // Augmente le contraste pour faire ressortir le texte noir
+      const intercept = 128 * (1 - contrast);
+
+      for (let i = 0; i < d.length; i += 4) {
+        // Luminance pondérée (atténue le fond bleu/vert du permis SAAQ)
+        let gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        gray = gray * contrast + intercept;
+        gray = Math.max(0, Math.min(255, gray));
+        d[i] = d[i + 1] = d[i + 2] = gray;
+      }
+      ctx.putImageData(imageData, 0, 0);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.src = dataUrl;
+  });
+}
 
 btnOcr.addEventListener('click', async () => {
   if (!currentImageData || !consentOcr.checked) return;
   ocrProgress.classList.remove('hidden');
   ocrResult.classList.add('hidden');
-  ocrStatus.textContent = 'Reconnaissance en cours…';
+  ocrBar.style.width = '5%';
+  ocrStatus.textContent = 'Amélioration de la netteté de l’image…';
   ocrStatus.className = 'status';
   btnOcr.disabled = true;
 
   let worker = null;
   try {
+    const processedImg = await preprocessImageForOcr(currentImageData);
+    ocrStatus.textContent = 'Chargement du moteur de lecture (OCR)…';
+
     worker = await Tesseract.createWorker('fra', 1, {
       logger: m => {
         if (m.status === 'recognizing text') {
+          ocrStatus.textContent = 'Lecture du permis de conduire en cours…';
           ocrBar.style.width = Math.round(m.progress * 100) + '%';
         }
       }
     });
-    const { data: { text } } = await worker.recognize(currentImageData);
 
+    const { data: { text } } = await worker.recognize(processedImg);
     const extracted = parsePermisQuebec(text);
-    displayOcrResult(extracted);
+    displayOcrResult(extracted, text);
 
     if (extracted.nom) {
       $('#f-acheteur-nom').value = extracted.nom;
       $('#f-acheteur-nom').classList.add('field-auto');
       $('#badge-auto-acheteur').style.display = 'inline-block';
+      // Pré-remplir aussi le nom de signature acheteur
+      const sigNom = $('input[name="sig_acheteur_nom"]');
+      if (sigNom && !sigNom.value) sigNom.value = extracted.nom;
     }
     if (extracted.adresse) {
       $('#f-acheteur-adresse').value = extracted.adresse;
       $('#f-acheteur-adresse').classList.add('field-auto');
     }
-    ocrStatus.textContent = 'OCR terminé. Vérifiez et complétez les champs manuellement.';
-    ocrStatus.className = 'status ok';
+
+    if (extracted.nom || extracted.adresse) {
+      ocrStatus.textContent = 'Extraction réussie ! Vérifiez les données ci-dessous puis passez à l’onglet « Formulaire ».';
+      ocrStatus.className = 'status ok';
+    } else {
+      ocrStatus.textContent = 'Texte lu, mais nom/adresse non isolés automatiquement. Consultez le texte brut ci-dessous ou reprenez la photo de plus près.';
+      ocrStatus.className = 'status err';
+    }
   } catch (err) {
     ocrStatus.textContent = 'Erreur OCR : ' + err.message;
     ocrStatus.className = 'status err';
@@ -554,40 +671,92 @@ btnOcr.addEventListener('click', async () => {
   }
 });
 
+/* Analyseur spécialisé pour le permis de conduire du Québec (SAAQ) */
 function parsePermisQuebec(rawText) {
-  const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
+  const lines = rawText
+    .split('\n')
+    .map(l => l.replace(/[|_~—]+/g, ' ').replace(/\s+/g, ' ').trim())
+    .filter(l => l.length >= 2);
+
   const result = { nom: '', adresse: '' };
 
-  const excluded = /QUÉBEC|CANADA|PERMIS|CLASSE|DATE|NAISSANCE|ADRESSE|SAAQ|CONDUITE|DRIVER/i;
-  const nomCandidates = lines.filter(l =>
-    /^[A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ' -]{3,}$/.test(l) &&
-    l.split(/\s+/).length >= 2 &&
-    !excluded.test(l)
-  );
-  if (nomCandidates.length) {
-    result.nom = nomCandidates[0].replace(/\s+/g, ' ').trim();
+  // Mots-clés administratifs présents sur le permis du Québec à ignorer
+  const excluded = /QUÉBEC|QUEBEC|CANADA|PERMIS|CONDUIRE|CLASSE|CLASS|DATE|NAISS|EXP|DÉL|ISS|SEXE|SEX|HAUT|YEUX|EYES|SAAQ|DRIVER|LICENCE|LICENSE|COND|RESTRICT|MENTIONS|DON|ORGANES/i;
+
+  // 1. Extraction de l'adresse via le code postal canadien (ex: J5Y 2A1 ou J5Y2A1)
+  const cpRegex = /\b([ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z])[ -]?(\d[ABCEGHJ-NPRSTV-Z]\d)\b/i;
+  const idxCp = lines.findIndex(l => cpRegex.test(l));
+
+  if (idxCp !== -1) {
+    // Normaliser le format du code postal en A1A 1A1
+    const cpLine = lines[idxCp].replace(cpRegex, (_, p1, p2) => `${p1.toUpperCase()} ${p2.toUpperCase()}`);
+    const addrParts = [];
+
+    // Remonter de 1 à 2 lignes avant le code postal pour récupérer le numéro civique, la rue et la ville
+    for (let i = Math.max(0, idxCp - 2); i < idxCp; i++) {
+      const candidate = lines[i].replace(/^8[\s.)\-]+/, '').trim(); // Retire le numéro de champ "8" de la SAAQ
+      if (!excluded.test(candidate) && candidate.length >= 3) {
+        addrParts.push(candidate);
+      }
+    }
+    addrParts.push(cpLine.replace(/^8[\s.)\-]+/, '').trim());
+    result.adresse = addrParts.join(', ');
   }
 
-  const cpRegex = /\b[A-Z]\d[A-Z][ -]?\d[A-Z]\d\b/i;
-  const idxCp = lines.findIndex(l => cpRegex.test(l));
-  if (idxCp !== -1) {
-    const addressLines = lines.slice(Math.max(0, idxCp - 2), idxCp + 1);
-    result.adresse = addressLines.join(', ').replace(/\s+/g, ' ').trim();
+  // 2. Extraction du Nom (champ 1) et Prénom (champ 2)
+  // Sur un permis SAAQ, le nom et le prénom sont en majuscules, généralement avant l'adresse
+  const searchLimit = idxCp !== -1 ? Math.max(1, idxCp - 1) : lines.length;
+  const nameLines = [];
+
+  for (let i = 0; i < searchLimit; i++) {
+    // Nettoyer les préfixes de champs SAAQ ("1 ", "2 ", "1. ", "2. ")
+    let cleaned = lines[i].replace(/^[12][\s.):\-]+/, '').trim();
+
+    // Ignorer le numéro de permis SAAQ (format G1234-123456-12) et les dates
+    if (/[A-Z]\d{4}[\s-]?\d{6}/i.test(cleaned)) continue;
+    if (/\d{4}[\/\-]\d{2}[\/\-]\d{2}/.test(cleaned)) continue;
+    if (excluded.test(cleaned)) continue;
+
+    // Garder uniquement les lignes composées de lettres majuscules/accents/tirets (ex: "TREMBLAY", "JEAN-FRANÇOIS")
+    if (/^[A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ][A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ' -]{1,35}$/.test(cleaned)) {
+      nameLines.push(cleaned);
+    }
+  }
+
+  if (nameLines.length >= 2) {
+    // Champ 1 = Nom de famille, Champ 2 = Prénom -> format "Prénom NOM" ou "NOM, Prénom"
+    result.nom = `${nameLines[1]} ${nameLines[0]}`;
+  } else if (nameLines.length === 1) {
+    result.nom = nameLines[0];
   }
 
   return result;
 }
 
-function displayOcrResult(extracted) {
+function displayOcrResult(extracted, rawText) {
   ocrResult.classList.remove('hidden');
   ocrResult.textContent = '';
+
   const heading = document.createElement('strong');
-  heading.textContent = 'Données détectées — vérifiez-les avant de continuer :';
+  heading.textContent = 'Résultat de la lecture — vérifiez avant de continuer :';
+
   const name = document.createElement('p');
-  name.textContent = 'Nom : ' + (extracted.nom || 'non détecté');
+  name.style.margin = '6px 0';
+  name.textContent = 'Nom et prénom : ' + (extracted.nom || 'non détecté');
+
   const address = document.createElement('p');
+  address.style.margin = '6px 0';
   address.textContent = 'Adresse : ' + (extracted.adresse || 'non détectée');
-  ocrResult.append(heading, name, address);
+
+  const details = document.createElement('details');
+  details.className = 'raw-ocr';
+  const summary = document.createElement('summary');
+  summary.textContent = 'Voir le texte brut lu par la caméra';
+  const pre = document.createElement('pre');
+  pre.textContent = rawText || '(Aucun texte détecté)';
+  details.append(summary, pre);
+
+  ocrResult.append(heading, name, address, details);
 }
 
 /* ============================================================
@@ -939,4 +1108,3 @@ function buildContractHTML(d) {
 </script>
 </body>
 </html>
-```[cite: 2]

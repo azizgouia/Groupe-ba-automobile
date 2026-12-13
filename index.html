@@ -101,7 +101,7 @@
       <h2>1. Scanner le permis de conduire de l'acheteur</h2>
       <div class="consent">
         <strong>Information sur le traitement :</strong>
-        <label style="display:inline; font-weight:400;"><input type="checkbox" id="consent-ocr" style="width:auto;"> J'accepte le traitement temporaire de l'image dans ce navigateur afin de pré-remplir le nom et l'adresse. L'image n'est pas téléversée vers Groupe BA Automobile inc. par cette page.</label>
+        <label style="display:inline; font-weight:400;"><input type="checkbox" id="consent-ocr" style="width:auto;"> J'accepte le traitement temporaire de l'image dans ce navigateur afin de pré-remplir le nom, le numéro de permis et l'adresse. L'image n'est pas téléversée vers Groupe BA Automobile inc. par cette page.</label>
       </div>
 
       <div class="scan-zone" id="scan-zone">
@@ -139,8 +139,9 @@
         <h2>2. Acheteur <span class="badge" id="badge-auto-acheteur" style="display:none;">pré-rempli par OCR</span></h2>
         <div class="grid grid-2">
           <div><label>Nom et prénom</label><input name="acheteur_nom" id="f-acheteur-nom"></div>
-          <div><label>Téléphone</label><input name="acheteur_tel" id="f-acheteur-tel"></div>
+          <div><label>N° de permis de conduire</label><input name="acheteur_permis" id="f-acheteur-permis" placeholder="ex. T1234-150585-01"></div>
           <div><label>Adresse complète</label><input name="acheteur_adresse" id="f-acheteur-adresse"></div>
+          <div><label>Téléphone</label><input name="acheteur_tel" id="f-acheteur-tel"></div>
           <div><label>Courriel</label><input name="acheteur_courriel" id="f-acheteur-courriel" type="email"></div>
         </div>
       </div>
@@ -460,7 +461,6 @@ btnCamera.addEventListener('click', async () => {
       audio: false
     });
 
-    // Activation autofocus continu si supporté par le capteur
     const track = stream.getVideoTracks()[0];
     if (track && track.getCapabilities) {
       const caps = track.getCapabilities();
@@ -495,7 +495,6 @@ btnCamera.addEventListener('click', async () => {
       const vw = video.videoWidth || 1280;
       const vh = video.videoHeight || 720;
       const canvas = document.createElement('canvas');
-      // Recadrage centré sur le cadre du permis (84% largeur, ratio 1.586)
       const cropW = Math.round(vw * 0.86);
       const cropH = Math.min(vh, Math.round(cropW / 1.586));
       const sx = Math.round((vw - cropW) / 2);
@@ -595,11 +594,10 @@ function preprocessImageForOcr(dataUrl) {
 
       const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
       const d = imageData.data;
-      const contrast = 1.45; // Augmente le contraste pour faire ressortir le texte noir
+      const contrast = 1.45;
       const intercept = 128 * (1 - contrast);
 
       for (let i = 0; i < d.length; i += 4) {
-        // Luminance pondérée (atténue le fond bleu/vert du permis SAAQ)
         let gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
         gray = gray * contrast + intercept;
         gray = Math.max(0, Math.min(255, gray));
@@ -639,24 +637,30 @@ btnOcr.addEventListener('click', async () => {
     const extracted = parsePermisQuebec(text);
     displayOcrResult(extracted, text);
 
+    let hasAny = false;
     if (extracted.nom) {
       $('#f-acheteur-nom').value = extracted.nom;
       $('#f-acheteur-nom').classList.add('field-auto');
-      $('#badge-auto-acheteur').style.display = 'inline-block';
-      // Pré-remplir aussi le nom de signature acheteur
       const sigNom = $('input[name="sig_acheteur_nom"]');
       if (sigNom && !sigNom.value) sigNom.value = extracted.nom;
+      hasAny = true;
+    }
+    if (extracted.permis) {
+      $('#f-acheteur-permis').value = extracted.permis;
+      $('#f-acheteur-permis').classList.add('field-auto');
+      hasAny = true;
     }
     if (extracted.adresse) {
       $('#f-acheteur-adresse').value = extracted.adresse;
       $('#f-acheteur-adresse').classList.add('field-auto');
+      hasAny = true;
     }
-
-    if (extracted.nom || extracted.adresse) {
+    if (hasAny) {
+      $('#badge-auto-acheteur').style.display = 'inline-block';
       ocrStatus.textContent = 'Extraction réussie ! Vérifiez les données ci-dessous puis passez à l’onglet « Formulaire ».';
       ocrStatus.className = 'status ok';
     } else {
-      ocrStatus.textContent = 'Texte lu, mais nom/adresse non isolés automatiquement. Consultez le texte brut ci-dessous ou reprenez la photo de plus près.';
+      ocrStatus.textContent = 'Texte lu, mais champs non isolés automatiquement. Consultez le texte brut ci-dessous ou reprenez la photo de plus près.';
       ocrStatus.className = 'status err';
     }
   } catch (err) {
@@ -678,53 +682,112 @@ function parsePermisQuebec(rawText) {
     .map(l => l.replace(/[|_~—]+/g, ' ').replace(/\s+/g, ' ').trim())
     .filter(l => l.length >= 2);
 
-  const result = { nom: '', adresse: '' };
+  const result = { nom: '', permis: '', adresse: '' };
 
   // Mots-clés administratifs présents sur le permis du Québec à ignorer
-  const excluded = /QUÉBEC|QUEBEC|CANADA|PERMIS|CONDUIRE|CLASSE|CLASS|DATE|NAISS|EXP|DÉL|ISS|SEXE|SEX|HAUT|YEUX|EYES|SAAQ|DRIVER|LICENCE|LICENSE|COND|RESTRICT|MENTIONS|DON|ORGANES/i;
+  const excluded = /QUÉBEC|QUEBEC|CANADA|PERMIS|CONDUIRE|CLASSE|CLASS|DATE|NAISS|EXP|DÉL|ISS|SEXE|SEX|HAUT|YEUX|EYES|SAAQ|DRIVER|LICENCE|LICENSE|COND|RESTRICT|MENTIONS|DON|ORGANES|SIGNATURE/i;
 
-  // 1. Extraction de l'adresse via le code postal canadien (ex: J5Y 2A1 ou J5Y2A1)
-  const cpRegex = /\b([ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z])[ -]?(\d[ABCEGHJ-NPRSTV-Z]\d)\b/i;
-  const idxCp = lines.findIndex(l => cpRegex.test(l));
+  // ------------------------------------------------------------------
+  // 1. Extraction du NUMÉRO DE PERMIS SAAQ (ex: T1234-150585-01)
+  // Format officiel Québec : 1 lettre + 4 chiffres + 6 chiffres + 2 chiffres
+  // ------------------------------------------------------------------
+  const fullTextClean = lines.join(' ');
+  const permisRegex = /\b([A-Z])\s*([0-9OIlS]{4})[\s\-–.]*([0-9OIlS]{6})[\s\-–.]*([0-9OIlS]{2})\b/i;
+  const permisMatch = fullTextClean.match(permisRegex);
 
-  if (idxCp !== -1) {
-    // Normaliser le format du code postal en A1A 1A1
-    const cpLine = lines[idxCp].replace(cpRegex, (_, p1, p2) => `${p1.toUpperCase()} ${p2.toUpperCase()}`);
-    const addrParts = [];
-
-    // Remonter de 1 à 2 lignes avant le code postal pour récupérer le numéro civique, la rue et la ville
-    for (let i = Math.max(0, idxCp - 2); i < idxCp; i++) {
-      const candidate = lines[i].replace(/^8[\s.)\-]+/, '').trim(); // Retire le numéro de champ "8" de la SAAQ
-      if (!excluded.test(candidate) && candidate.length >= 3) {
-        addrParts.push(candidate);
-      }
-    }
-    addrParts.push(cpLine.replace(/^8[\s.)\-]+/, '').trim());
-    result.adresse = addrParts.join(', ');
+  if (permisMatch) {
+    const fixDigits = (s) => s.toUpperCase()
+      .replace(/O/g, '0')
+      .replace(/[IL]/g, '1')
+      .replace(/S/g, '5');
+    const letter = permisMatch[1].toUpperCase();
+    const p1 = fixDigits(permisMatch[2]);
+    const p2 = fixDigits(permisMatch[3]);
+    const p3 = fixDigits(permisMatch[4]);
+    result.permis = `${letter}${p1}-${p2}-${p3}`;
   }
 
-  // 2. Extraction du Nom (champ 1) et Prénom (champ 2)
-  // Sur un permis SAAQ, le nom et le prénom sont en majuscules, généralement avant l'adresse
-  const searchLimit = idxCp !== -1 ? Math.max(1, idxCp - 1) : lines.length;
+  // ------------------------------------------------------------------
+  // 2. Extraction de l'ADRESSE (Champ 8 SAAQ, Rue, Ville, Code postal)
+  // ------------------------------------------------------------------
+  // Code postal canadien tolérant aux confusions OCR (ex: J5Y 2A1 ou JSY 2AI)
+  const cpRegex = /\b([ABCEGHJ-NPRSTVXY][0-9OIlS][ABCEGHJ-NPRSTV-Z])[\s\-]*([0-9OIlS][ABCEGHJ-NPRSTV-Z][0-9OIlS])\b/i;
+  const streetKeywords = /\b(RUE|AV|AVE|AVENUE|BOUL|BLVD|BOULEVARD|CH|CHEMIN|RANG|RTE|ROUTE|PL|PLACE|CÔTE|COTE|ALLÉE|ALLEE|CROISS|CROISSANT|TERR|TERRASSE|IMP|IMPASSE|MONTEE|MONTÉE|ST|STREET|RD|ROAD)\b/i;
+
+  const normalizePostalCode = (str) => {
+    return str.replace(cpRegex, (_, a, b) => {
+      const fixNum = (c) => c.toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/S/g, '5');
+      const p1 = a[0].toUpperCase() + fixNum(a[1]) + a[2].toUpperCase();
+      const p2 = fixNum(b[0]) + b[1].toUpperCase() + fixNum(b[2]);
+      return `${p1} ${p2}`;
+    });
+  };
+
+  let idxCp = lines.findIndex(l => cpRegex.test(l));
+  let idxField8 = lines.findIndex(l => /^8[\s.):\-]+/.test(l));
+  let idxStreet = lines.findIndex(l => /^\d{1,6}\s+/.test(l) && (streetKeywords.test(l) || l.length > 8) && !/\d{4}[\/\-]\d{2}/.test(l));
+
+  const cleanAddrLine = (l) => {
+    return normalizePostalCode(
+      l.replace(/^8[\s.):\-]+/, '')
+       .replace(/^(ADRESSE|ADDRESS)[\s:.-]*/i, '')
+       .trim()
+    );
+  };
+
+  if (idxCp !== -1) {
+    const addrParts = [];
+    // Remonter jusqu'à 2 lignes avant le code postal pour capter la rue et la ville
+    const startIdx = Math.max(0, idxCp - 2);
+    for (let i = startIdx; i <= idxCp; i++) {
+      const candidate = cleanAddrLine(lines[i]);
+      if (!candidate || candidate.length < 3) continue;
+      if (excluded.test(candidate)) continue;
+      if (permisRegex.test(candidate)) continue;
+      // Éviter de prendre le prénom si idxCp - 2 tombe sur le nom
+      if (i < idxCp && !/\d/.test(candidate) && !streetKeywords.test(candidate) && candidate.split(' ').length === 1 && i === startIdx) {
+        continue;
+      }
+      addrParts.push(candidate);
+    }
+    result.adresse = addrParts.join(', ');
+  } else if (idxField8 !== -1) {
+    // Fallback 1 : si le code postal était illisible mais le champ "8" de la SAAQ est présent
+    const addrParts = [cleanAddrLine(lines[idxField8])];
+    if (idxField8 + 1 < lines.length && !excluded.test(lines[idxField8 + 1])) {
+      addrParts.push(cleanAddrLine(lines[idxField8 + 1]));
+    }
+    result.adresse = addrParts.filter(Boolean).join(', ');
+  } else if (idxStreet !== -1) {
+    // Fallback 2 : ligne commençant par un numéro civique (ex: "1234 RUE NOTRE-DAME")
+    const addrParts = [cleanAddrLine(lines[idxStreet])];
+    if (idxStreet + 1 < lines.length && !excluded.test(lines[idxStreet + 1]) && !permisRegex.test(lines[idxStreet + 1])) {
+      addrParts.push(cleanAddrLine(lines[idxStreet + 1]));
+    }
+    result.adresse = addrParts.filter(Boolean).join(', ');
+  }
+
+  // ------------------------------------------------------------------
+  // 3. Extraction du NOM (champ 1) et PRÉNOM (champ 2)
+  // ------------------------------------------------------------------
+  const firstAddrIdx = [idxCp, idxField8, idxStreet].filter(idx => idx !== -1).sort((a, b) => a - b)[0];
+  const searchLimit = firstAddrIdx !== undefined ? firstAddrIdx : lines.length;
   const nameLines = [];
 
   for (let i = 0; i < searchLimit; i++) {
-    // Nettoyer les préfixes de champs SAAQ ("1 ", "2 ", "1. ", "2. ")
     let cleaned = lines[i].replace(/^[12][\s.):\-]+/, '').trim();
 
-    // Ignorer le numéro de permis SAAQ (format G1234-123456-12) et les dates
-    if (/[A-Z]\d{4}[\s-]?\d{6}/i.test(cleaned)) continue;
-    if (/\d{4}[\/\-]\d{2}[\/\-]\d{2}/.test(cleaned)) continue;
+    if (permisRegex.test(cleaned)) continue;
+    if (/\d/.test(cleaned)) continue; // Ignore les lignes avec des chiffres (dates, numéro civique, etc.)
     if (excluded.test(cleaned)) continue;
 
-    // Garder uniquement les lignes composées de lettres majuscules/accents/tirets (ex: "TREMBLAY", "JEAN-FRANÇOIS")
     if (/^[A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ][A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ' -]{1,35}$/.test(cleaned)) {
       nameLines.push(cleaned);
     }
   }
 
   if (nameLines.length >= 2) {
-    // Champ 1 = Nom de famille, Champ 2 = Prénom -> format "Prénom NOM" ou "NOM, Prénom"
+    // Champ 1 = Nom de famille, Champ 2 = Prénom -> "Prénom NOM"
     result.nom = `${nameLines[1]} ${nameLines[0]}`;
   } else if (nameLines.length === 1) {
     result.nom = nameLines[0];
@@ -744,6 +807,10 @@ function displayOcrResult(extracted, rawText) {
   name.style.margin = '6px 0';
   name.textContent = 'Nom et prénom : ' + (extracted.nom || 'non détecté');
 
+  const permis = document.createElement('p');
+  permis.style.margin = '6px 0';
+  permis.textContent = 'N° de permis : ' + (extracted.permis || 'non détecté');
+
   const address = document.createElement('p');
   address.style.margin = '6px 0';
   address.textContent = 'Adresse : ' + (extracted.adresse || 'non détectée');
@@ -756,7 +823,7 @@ function displayOcrResult(extracted, rawText) {
   pre.textContent = rawText || '(Aucun texte détecté)';
   details.append(summary, pre);
 
-  ocrResult.append(heading, name, address, details);
+  ocrResult.append(heading, name, permis, address, details);
 }
 
 /* ============================================================
@@ -938,9 +1005,9 @@ function buildContractHTML(d) {
 
   <h2>2. ACHETEUR</h2>
   <table>
-    <tr><td class="label-cell">Nom et prénom</td><td>${g('acheteur_nom')}</td><td class="label-cell" style="width:15%">Téléphone</td><td>${g('acheteur_tel')}</td></tr>
+    <tr><td class="label-cell">Nom et prénom</td><td>${g('acheteur_nom')}</td><td class="label-cell" style="width:18%">N° de permis</td><td>${g('acheteur_permis')}</td></tr>
     <tr><td class="label-cell">Adresse complète</td><td colspan="3">${g('acheteur_adresse')}</td></tr>
-    <tr><td class="label-cell">Courriel</td><td colspan="3">${g('acheteur_courriel')}</td></tr>
+    <tr><td class="label-cell">Téléphone</td><td>${g('acheteur_tel')}</td><td class="label-cell">Courriel</td><td>${g('acheteur_courriel')}</td></tr>
   </table>
 
   <h2>3. LIEU ET DATE DU CONTRAT</h2>

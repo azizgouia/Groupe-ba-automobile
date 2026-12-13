@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Groupe BA Automobile inc. — Contrat de vente</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
@@ -52,6 +53,7 @@
       border-radius: 10px;
       white-space: nowrap;
     }
+    #qr-reader { width: 100%; max-width: 480px; margin: 12px auto 0; border-radius: 8px; overflow: hidden; }
     .btn { display: inline-block; padding: 10px 20px; border: none; border-radius: 6px; font-size: .95rem; font-weight: 600; cursor: pointer; transition: .2s; }
     .btn-primary { background: var(--groupe-ba); color: #fff; }
     .btn-primary:hover { background: #122a42; }
@@ -71,7 +73,6 @@
     .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
     .hidden { display: none !important; }
     .badge { display: inline-block; font-size: .7rem; padding: 2px 8px; border-radius: 10px; background: #e8edf2; color: var(--groupe-ba); font-weight: 600; }
-    .badge-auto { background: #d4edda; color: #155724; }
     .field-auto { border-color: #28a745 !important; background: #f0fff4 !important; }
     .consent { background: #fff8e1; border-left: 4px solid #ffc107; padding: 12px; border-radius: 4px; font-size: .85rem; margin-bottom: 16px; }
     #preview-frame { width: 100%; height: 700px; border: 1px solid #ccc; border-radius: 6px; background: #fff; }
@@ -90,18 +91,19 @@
 
 <div class="container">
   <div class="tabs">
-    <div class="tab active" data-tab="scan">Scan du permis</div>
-    <div class="tab" data-tab="form">Formulaire</div>
-    <div class="tab" data-tab="preview">Aperçu et PDF</div>
+    <div class="tab active" data-tab="scan">1. Scan (Permis & Véhicule)</div>
+    <div class="tab" data-tab="form">2. Formulaire</div>
+    <div class="tab" data-tab="preview">3. Aperçu et PDF</div>
   </div>
 
   <!-- ========== ONGLET SCAN ========== -->
   <div id="tab-scan" class="tab-content">
+    <!-- BLOC A : SCAN DU PERMIS -->
     <div class="card">
       <h2>1. Scanner le permis de conduire de l'acheteur</h2>
       <div class="consent">
         <strong>Information sur le traitement :</strong>
-        <label style="display:inline; font-weight:400;"><input type="checkbox" id="consent-ocr" style="width:auto;"> J'accepte le traitement temporaire de l'image dans ce navigateur afin de pré-remplir le nom, le numéro de permis et l'adresse. L'image n'est pas téléversée vers Groupe BA Automobile inc. par cette page.</label>
+        <label style="display:inline; font-weight:400;"><input type="checkbox" id="consent-ocr" style="width:auto;"> J'accepte le traitement temporaire de l'image dans ce navigateur afin de pré-remplir le nom, le prénom, le numéro de permis et l'adresse. L'image n'est pas téléversée vers Groupe BA Automobile inc.</label>
       </div>
 
       <div class="scan-zone" id="scan-zone">
@@ -119,6 +121,30 @@
       <div class="progress hidden" id="ocr-progress"><div class="progress-bar" id="ocr-bar"></div></div>
       <p class="status" id="ocr-status">Conseil : placez le permis bien à plat, sans reflet direct, dans un endroit bien éclairé.</p>
       <div id="ocr-result" class="hidden" style="margin-top:12px; padding:12px; background:#f0fff4; border-left:4px solid #28a745; border-radius:4px; font-size:.85rem;"></div>
+    </div>
+
+    <!-- BLOC B : SCAN CODE QR / CODE-BARRES VÉHICULE -->
+    <div class="card">
+      <h2>2. Scanner le code QR ou code-barres du véhicule (NIV)</h2>
+      <p style="font-size:.85rem; color:#555; margin-top:0;">Scannez le code QR ou le code-barres sur l'étiquette de portière / pare-brise (ou importez une photo du code) pour remplir automatiquement l'année, la marque, le modèle, le moteur et la transmission.</p>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button type="button" class="btn btn-primary" id="btn-qr-camera">Scanner le code QR (Caméra)</button>
+        <button type="button" class="btn btn-outline" id="btn-qr-file">Importer une photo de code QR</button>
+        <input type="file" id="qr-file-input" accept="image/*" class="hidden">
+      </div>
+
+      <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">
+        <div style="flex:1; min-width:240px;">
+          <label>Ou saisir / coller le contenu du QR ou le NIV (17 caractères)</label>
+          <input type="text" id="qr-manual-vin" placeholder="Ex: 1HGCM82633A004352 ou texte du QR">
+        </div>
+        <button type="button" class="btn btn-accent" id="btn-decode-vin">Décoder le véhicule</button>
+      </div>
+
+      <div id="qr-reader" class="hidden"></div>
+      <p class="status" id="qr-status">Prêt à scanner le code QR ou le code-barres du véhicule.</p>
+      <div id="qr-result" class="hidden" style="margin-top:12px; padding:12px; background:#f0fff4; border-left:4px solid #28a745; border-radius:4px; font-size:.85rem;"></div>
     </div>
   </div>
 
@@ -155,19 +181,19 @@
       </div>
 
       <div class="card">
-        <h2>4. Identification du véhicule</h2>
+        <h2>4. Identification du véhicule <span class="badge" id="badge-auto-veh" style="display:none;">pré-rempli par QR/NIV</span></h2>
         <div class="grid grid-3">
-          <div><label>Année</label><input name="veh_annee" type="number" min="1900" max="2100"></div>
-          <div><label>Marque</label><input name="veh_marque"></div>
-          <div><label>Modèle</label><input name="veh_modele"></div>
+          <div><label>Année</label><input name="veh_annee" id="f-veh-annee" type="number" min="1900" max="2100"></div>
+          <div><label>Marque</label><input name="veh_marque" id="f-veh-marque"></div>
+          <div><label>Modèle</label><input name="veh_modele" id="f-veh-modele"></div>
         </div>
-        <div style="margin-top:12px;"><label>NIV (17 caractères)</label><input name="veh_niv" maxlength="17" pattern="[A-HJ-NPR-Z0-9]{17}" placeholder="Ex: 1HGCM82633A004352"></div>
+        <div style="margin-top:12px;"><label>NIV (17 caractères)</label><input name="veh_niv" id="f-veh-niv" maxlength="17" pattern="[A-HJ-NPR-Z0-9]{17}" placeholder="Ex: 1HGCM82633A004352" style="text-transform:uppercase;"></div>
         <div class="grid grid-3" style="margin-top:12px;">
-          <div><label>Moteur / cylindrée</label><input name="veh_moteur"></div>
-          <div><label>Transmission</label><select name="veh_transmission"><option value="">--</option><option>Automatique</option><option>Manuelle</option><option>CVT</option></select></div>
-          <div><label>Couleur</label><input name="veh_couleur"></div>
-          <div><label>Odomètre (km)</label><input name="veh_odometre" type="number"></div>
-          <div><label>Carburant</label><select name="veh_carburant"><option value="">--</option><option>Essence</option><option>Diesel</option><option>Hybride</option><option>Électrique</option><option>GPL</option></select></div>
+          <div><label>Moteur / cylindrée</label><input name="veh_moteur" id="f-veh-moteur"></div>
+          <div><label>Transmission</label><select name="veh_transmission" id="f-veh-transmission"><option value="">--</option><option>Automatique</option><option>Manuelle</option><option>CVT</option></select></div>
+          <div><label>Couleur</label><input name="veh_couleur" id="f-veh-couleur"></div>
+          <div><label>Odomètre (km)</label><input name="veh_odometre" id="f-veh-odometre" type="number"></div>
+          <div><label>Carburant</label><select name="veh_carburant" id="f-veh-carburant"><option value="">--</option><option>Essence</option><option>Diesel</option><option>Hybride</option><option>Électrique</option><option>GPL</option></select></div>
           <div><label>Clés remises</label><input name="veh_cles" type="number" min="0"></div>
         </div>
       </div>
@@ -375,12 +401,9 @@
 <script>
 /* ============================================================
    Groupe BA Automobile inc. — Contrat de vente automobile d'occasion
-   OCR permis de conduire (Québec) + génération PDF
+   OCR permis Québec + Scan QR/NIV véhicule + génération PDF
    ============================================================ */
 
-const { jsPDF } = window.jspdf;
-
-/* ---------- Utilitaires ---------- */
 const $ = (sel, ctx = document) => ctx.querySelector(sel);
 const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
 
@@ -579,7 +602,6 @@ btnResetScan.addEventListener('click', () => {
   ocrProgress.classList.add('hidden');
 });
 
-/* Prétraitement de l'image (redimensionnement optimal + niveaux de gris + contraste) */
 function preprocessImageForOcr(dataUrl) {
   return new Promise((resolve) => {
     const img = new Image();
@@ -638,11 +660,11 @@ btnOcr.addEventListener('click', async () => {
     displayOcrResult(extracted, text);
 
     let hasAny = false;
-    if (extracted.nom) {
-      $('#f-acheteur-nom').value = extracted.nom;
+    if (extracted.nomComplet) {
+      $('#f-acheteur-nom').value = extracted.nomComplet;
       $('#f-acheteur-nom').classList.add('field-auto');
       const sigNom = $('input[name="sig_acheteur_nom"]');
-      if (sigNom && !sigNom.value) sigNom.value = extracted.nom;
+      if (sigNom && !sigNom.value) sigNom.value = extracted.nomComplet;
       hasAny = true;
     }
     if (extracted.permis) {
@@ -675,21 +697,18 @@ btnOcr.addEventListener('click', async () => {
   }
 });
 
-/* Analyseur spécialisé pour le permis de conduire du Québec (SAAQ) */
+/* Analyseur amélioré pour le permis de conduire du Québec (SAAQ) */
 function parsePermisQuebec(rawText) {
   const lines = rawText
     .split('\n')
-    .map(l => l.replace(/[|_~—]+/g, ' ').replace(/\s+/g, ' ').trim())
+    .map(l => l.replace(/[|_~—•·]+/g, ' ').replace(/\s+/g, ' ').trim())
     .filter(l => l.length >= 2);
 
-  const result = { nom: '', permis: '', adresse: '' };
+  const result = { nom: '', prenom: '', nomComplet: '', permis: '', adresse: '' };
 
-  const excluded = /QUÉBEC|QUEBEC|CANADA|PERMIS|CONDUIRE|CLASSE|CLASS|DATE|NAISS|EXP|DÉL|ISS|SEXE|SEX|HAUT|YEUX|EYES|SAAQ|DRIVER|LICENCE|LICENSE|COND|RESTRICT|MENTIONS|DON|ORGANES|SIGNATURE/i;
+  const excluded = /QUÉBEC|QUEBEC|CANADA|PERMIS|CONDUIRE|CLASSE|CLASS|DATE|NAISS|EXP|DÉL|ISS|SEXE|SEX|HAUT|YEUX|EYES|SAAQ|DRIVER|LICENCE|LICENSE|COND|RESTRICT|MENTIONS|DON|ORGANES|SIGNATURE|SOCIÉTÉ|ASSURANCE|AUTOMOBILE|DROITS|PAYÉS/i;
 
-  // ------------------------------------------------------------------
-  // 1. Extraction du NUMÉRO DE PERMIS SAAQ (ex: T1234-150585-01)
-  // Format officiel Québec : 1 lettre + 4 chiffres + 6 chiffres + 2 chiffres
-  // ------------------------------------------------------------------
+  // 1. Extraction du NUMÉRO DE PERMIS SAAQ (ex: G1234-150585-01)
   const fullTextClean = lines.join(' ');
   const permisRegex = /\b([A-Z])\s*([0-9OIlS]{4})[\s\-–.]*([0-9OIlS]{6})[\s\-–.]*([0-9OIlS]{2})\b/i;
   const permisMatch = fullTextClean.match(permisRegex);
@@ -699,25 +718,17 @@ function parsePermisQuebec(rawText) {
       .replace(/O/g, '0')
       .replace(/[IL]/g, '1')
       .replace(/S/g, '5');
-    const letter = permisMatch[1].toUpperCase();
-    const p1 = fixDigits(permisMatch[2]);
-    const p2 = fixDigits(permisMatch[3]);
-    const p3 = fixDigits(permisMatch[4]);
-    result.permis = `${letter}${p1}-${p2}-${p3}`;
+    result.permis = `${permisMatch[1].toUpperCase()}${fixDigits(permisMatch[2])}-${fixDigits(permisMatch[3])}-${fixDigits(permisMatch[4])}`;
   }
 
-  // ------------------------------------------------------------------
   // 2. Extraction de l'ADRESSE (Champ 8 SAAQ, Rue, Ville, Code postal)
-  // ------------------------------------------------------------------
   const cpRegex = /\b([ABCEGHJ-NPRSTVXY][0-9OIlS][ABCEGHJ-NPRSTV-Z])[\s\-]*([0-9OIlS][ABCEGHJ-NPRSTV-Z][0-9OIlS])\b/i;
-  const streetKeywords = /\b(RUE|AV|AVE|AVENUE|BOUL|BLVD|BOULEVARD|CH|CHEMIN|RANG|RTE|ROUTE|PL|PLACE|CÔTE|COTE|ALLÉE|ALLEE|CROISS|CROISSANT|TERR|TERRASSE|IMP|IMPASSE|MONTEE|MONTÉE|ST|STREET|RD|ROAD)\b/i;
+  const streetKeywords = /\b(RUE|AV|AVE|AVENUE|BOUL|BLVD|BOULEVARD|CH|CHEMIN|RANG|RTE|ROUTE|PL|PLACE|CÔTE|COTE|ALLÉE|ALLEE|CROISS|CROISSANT|TERR|TERRASSE|IMP|IMPASSE|MONTEE|MONTÉE|ST|STREET|RD|ROAD|APP|APT|BUREAU)\b/i;
 
   const normalizePostalCode = (str) => {
     return str.replace(cpRegex, (_, a, b) => {
       const fixNum = (c) => c.toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/S/g, '5');
-      const p1 = a[0].toUpperCase() + fixNum(a[1]) + a[2].toUpperCase();
-      const p2 = fixNum(b[0]) + b[1].toUpperCase() + fixNum(b[2]);
-      return `${p1} ${p2}`;
+      return `${a[0].toUpperCase()}${fixNum(a[1])}${a[2].toUpperCase()} ${fixNum(b[0])}${b[1].toUpperCase()}${fixNum(b[2])}`;
     });
   };
 
@@ -761,29 +772,89 @@ function parsePermisQuebec(rawText) {
     result.adresse = addrParts.filter(Boolean).join(', ');
   }
 
-  // ------------------------------------------------------------------
-  // 3. Extraction du NOM (champ 1) et PRÉNOM (champ 2)
-  // ------------------------------------------------------------------
+  // 3. Extraction robuste du NOM (champ 1) et du PRÉNOM (champ 2)
   const firstAddrIdx = [idxCp, idxField8, idxStreet].filter(idx => idx !== -1).sort((a, b) => a - b)[0];
   const searchLimit = firstAddrIdx !== undefined ? firstAddrIdx : lines.length;
-  const nameLines = [];
+
+  let explicitNom = '';
+  let explicitPrenom = '';
+  const candidateNames = [];
 
   for (let i = 0; i < searchLimit; i++) {
-    let cleaned = lines[i].replace(/^[12][\s.):\-]+/, '').trim();
+    const rawLine = lines[i];
+    if (permisRegex.test(rawLine)) continue;
+    if (excluded.test(rawLine)) continue;
 
-    if (permisRegex.test(cleaned)) continue;
-    if (/\d/.test(cleaned)) continue;
-    if (excluded.test(cleaned)) continue;
+    // Vérifier si la ligne commence explicitement par "1 " (Nom) ou "2 " (Prénom)
+    const mField1 = rawLine.match(/^(?:1|NOM)[\s.):\-]+(.+)$/i);
+    const mField2 = rawLine.match(/^(?:2|PR[EÉ]NOM)[\s.):\-]+(.+)$/i);
 
-    if (/^[A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ][A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ' -]{1,35}$/.test(cleaned)) {
-      nameLines.push(cleaned);
+    // Nettoyer la ligne de tout bruit OCR au début/fin (chiffres isolés, ponctuation)
+    const cleanNamePart = (str) => str
+      .replace(/^[^A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ]+/i, '')
+      .replace(/[^A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ'-]+$/i, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (mField1) {
+      const val = cleanNamePart(mField1[1]);
+      if (val.length >= 2 && !/\d/.test(val) && !excluded.test(val)) {
+        explicitNom = val;
+        continue;
+      }
+    }
+    if (mField2) {
+      const val = cleanNamePart(mField2[1]);
+      if (val.length >= 2 && !/\d/.test(val) && !excluded.test(val)) {
+        explicitPrenom = val;
+        continue;
+      }
+    }
+
+    // Sinon, tester si la ligne est un nom/prénom propre (même si un chiffre/symbole s'est glissé devant)
+    const cleaned = cleanNamePart(rawLine);
+    if (
+      cleaned.length >= 2 &&
+      cleaned.length <= 40 &&
+      !/\d/.test(cleaned) &&
+      !excluded.test(cleaned) &&
+      /^[A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ][A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ' -]+$/i.test(cleaned)
+    ) {
+      // Éviter les codes de province/pays isolés ("QC", "CA", "M", "F")
+      if (!/^(QC|CA|ON|NB|NS|MB|SK|AB|BC|PE|NL|YT|NT|NU|M|F|H)$/i.test(cleaned)) {
+        candidateNames.push(cleaned);
+      }
     }
   }
 
-  if (nameLines.length >= 2) {
-    result.nom = `${nameLines[1]} ${nameLines[0]}`;
-  } else if (nameLines.length === 1) {
-    result.nom = nameLines[0];
+  if (explicitNom && explicitPrenom) {
+    result.nom = explicitNom;
+    result.prenom = explicitPrenom;
+  } else if (explicitNom && candidateNames.length >= 1) {
+    result.nom = explicitNom;
+    result.prenom = candidateNames[0];
+  } else if (explicitPrenom && candidateNames.length >= 1) {
+    result.nom = candidateNames[0];
+    result.prenom = explicitPrenom;
+  } else if (candidateNames.length >= 2) {
+    // Sur le permis du Québec : ligne 1 = Nom de famille, ligne 2 = Prénom
+    result.nom = candidateNames[0];
+    result.prenom = candidateNames[1];
+  } else if (candidateNames.length === 1) {
+    // Si une seule ligne détectée contient 2 mots (ex: "TREMBLAY JEAN"), les séparer
+    const parts = candidateNames[0].split(' ');
+    if (parts.length >= 2) {
+      result.nom = parts[0];
+      result.prenom = parts.slice(1).join(' ');
+    } else {
+      result.prenom = candidateNames[0];
+    }
+  }
+
+  if (result.prenom && result.nom) {
+    result.nomComplet = `${result.prenom} ${result.nom}`;
+  } else {
+    result.nomComplet = result.prenom || result.nom || '';
   }
 
   return result;
@@ -794,19 +865,19 @@ function displayOcrResult(extracted, rawText) {
   ocrResult.textContent = '';
 
   const heading = document.createElement('strong');
-  heading.textContent = 'Résultat de la lecture — vérifiez avant de continuer :';
+  heading.textContent = 'Résultat de la lecture du permis — vérifiez avant de continuer :';
 
-  const name = document.createElement('p');
-  name.style.margin = '6px 0';
-  name.textContent = 'Nom et prénom : ' + (extracted.nom || 'non détecté');
+  const pNom = document.createElement('p');
+  pNom.style.margin = '6px 0';
+  pNom.textContent = `Nom : ${extracted.nom || 'non détecté'}  |  Prénom : ${extracted.prenom || 'non détecté'}  →  Complet : ${extracted.nomComplet || 'non détecté'}`;
 
-  const permis = document.createElement('p');
-  permis.style.margin = '6px 0';
-  permis.textContent = 'N° de permis : ' + (extracted.permis || 'non détecté');
+  const pPermis = document.createElement('p');
+  pPermis.style.margin = '6px 0';
+  pPermis.textContent = 'N° de permis : ' + (extracted.permis || 'non détecté');
 
-  const address = document.createElement('p');
-  address.style.margin = '6px 0';
-  address.textContent = 'Adresse : ' + (extracted.adresse || 'non détectée');
+  const pAddress = document.createElement('p');
+  pAddress.style.margin = '6px 0';
+  pAddress.textContent = 'Adresse : ' + (extracted.adresse || 'non détectée');
 
   const details = document.createElement('details');
   details.className = 'raw-ocr';
@@ -816,11 +887,208 @@ function displayOcrResult(extracted, rawText) {
   pre.textContent = rawText || '(Aucun texte détecté)';
   details.append(summary, pre);
 
-  ocrResult.append(heading, name, permis, address, details);
+  ocrResult.append(heading, pNom, pPermis, pAddress, details);
 }
 
 /* ============================================================
-   2. CALCUL AUTOMATIQUE DES TAXES
+   2. SCAN CODE QR / CODE-BARRES VÉHICULE + DÉCODAGE NIV (NHTSA)
+   ============================================================ */
+
+const btnQrCamera = $('#btn-qr-camera');
+const btnQrFile = $('#btn-qr-file');
+const qrFileInput = $('#qr-file-input');
+const qrReaderDiv = $('#qr-reader');
+const qrStatus = $('#qr-status');
+const qrResult = $('#qr-result');
+const qrManualVin = $('#qr-manual-vin');
+const btnDecodeVin = $('#btn-decode-vin');
+
+let html5QrScanner = null;
+let isQrScanning = false;
+
+btnQrCamera.addEventListener('click', async () => {
+  if (isQrScanning) {
+    await stopQrScanner();
+    return;
+  }
+
+  qrReaderDiv.classList.remove('hidden');
+  qrStatus.textContent = 'Démarrage de la caméra pour le code QR / code-barres…';
+  qrStatus.className = 'status';
+
+  try {
+    html5QrScanner = new Html5Qrcode('qr-reader');
+    isQrScanning = true;
+    btnQrCamera.textContent = 'Arrêter le scan QR';
+
+    await html5QrScanner.start(
+      { facingMode: 'environment' },
+      {
+        fps: 10,
+        qrbox: { width: 260, height: 180 },
+        aspectRatio: 1.5
+      },
+      async (decodedText) => {
+        await stopQrScanner();
+        handleQrDecodedText(decodedText);
+      },
+      () => {}
+    );
+    qrStatus.textContent = 'Pointez la caméra vers le code QR ou le code-barres du véhicule.';
+  } catch (err) {
+    isQrScanning = false;
+    btnQrCamera.textContent = 'Scanner le code QR (Caméra)';
+    qrReaderDiv.classList.add('hidden');
+    qrStatus.textContent = 'Caméra QR indisponible (' + err + '). Vous pouvez importer une photo du code QR ou saisir le NIV.';
+    qrStatus.className = 'status err';
+  }
+});
+
+async function stopQrScanner() {
+  if (html5QrScanner && isQrScanning) {
+    try {
+      await html5QrScanner.stop();
+      html5QrScanner.clear();
+    } catch (e) {}
+  }
+  isQrScanning = false;
+  btnQrCamera.textContent = 'Scanner le code QR (Caméra)';
+  qrReaderDiv.classList.add('hidden');
+}
+
+btnQrFile.addEventListener('click', () => qrFileInput.click());
+
+qrFileInput.addEventListener('change', async () => {
+  if (!qrFileInput.files || !qrFileInput.files.length) return;
+  const file = qrFileInput.files[0];
+  qrStatus.textContent = 'Lecture du code QR / code-barres sur l’image…';
+  qrStatus.className = 'status';
+
+  // 1. Essai avec l'API native BarcodeDetector si supportée
+  if ('BarcodeDetector' in window) {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const detector = new BarcodeDetector({
+        formats: ['qr_code', 'code_128', 'code_39', 'data_matrix', 'pdf417']
+      });
+      const codes = await detector.detect(bitmap);
+      if (codes.length > 0 && codes[0].rawValue) {
+        handleQrDecodedText(codes[0].rawValue);
+        return;
+      }
+    } catch (e) {}
+  }
+
+  // 2. Repli avec Html5Qrcode.scanFile
+  try {
+    const tempScanner = new Html5Qrcode('qr-reader');
+    const decodedText = await tempScanner.scanFile(file, true);
+    tempScanner.clear();
+    handleQrDecodedText(decodedText);
+  } catch (err) {
+    qrStatus.textContent = 'Aucun code QR ou code-barres lisible trouvé sur cette photo. Essayez une image plus nette ou saisissez le NIV.';
+    qrStatus.className = 'status err';
+  }
+});
+
+btnDecodeVin.addEventListener('click', () => {
+  const val = qrManualVin.value.trim();
+  if (!val) {
+    qrStatus.textContent = 'Veuillez entrer ou scanner un code QR / NIV.';
+    qrStatus.className = 'status err';
+    return;
+  }
+  handleQrDecodedText(val);
+});
+
+async function handleQrDecodedText(rawText) {
+  qrManualVin.value = rawText;
+
+  // Extraire un NIV standard de 17 caractères (exclut I, O, Q)
+  // Certains codes-barres GM/Ford ont un préfixe "I" avant les 17 caractères
+  const cleaned = rawText.toUpperCase().replace(/[^A-Z0-9]/g, ' ');
+  const vinMatch = cleaned.match(/\bI?([A-HJ-NPR-Z0-9]{17})\b/);
+
+  // Vérifier aussi s'il s'agit d'un QR structuré (JSON ou paires clé=valeur)
+  let parsedDirect = {};
+  try {
+    if (rawText.trim().startsWith('{')) {
+      parsedDirect = JSON.parse(rawText);
+    }
+  } catch (e) {}
+
+  const vin = vinMatch ? vinMatch[1] : (parsedDirect.vin || parsedDirect.NIV || '');
+
+  if (!vin || vin.length !== 17) {
+    qrStatus.textContent = `Code QR lu (« ${rawText} »), mais aucun NIV de 17 caractères n'a été trouvé dedans.`;
+    qrStatus.className = 'status err';
+    return;
+  }
+
+  qrStatus.textContent = `NIV détecté : ${vin} — Récupération des caractéristiques du véhicule…`;
+  qrStatus.className = 'status';
+
+  // Remplir le NIV immédiatement
+  $('#f-veh-niv').value = vin;
+  $('#f-veh-niv').classList.add('field-auto');
+
+  try {
+    const resp = await fetch(`https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/${vin}?format=json`);
+    const json = await resp.json();
+    const info = (json && json.Results && json.Results[0]) ? json.Results[0] : {};
+
+    const annee = info.ModelYear || parsedDirect.annee || parsedDirect.year || '';
+    const marque = info.Make || parsedDirect.marque || parsedDirect.make || '';
+    const modele = [info.Model, info.Trim].filter(Boolean).join(' ') || parsedDirect.modele || parsedDirect.model || '';
+
+    // Moteur
+    const dispL = info.DisplacementL ? `${parseFloat(info.DisplacementL).toFixed(1)}L` : '';
+    const cyl = info.EngineCylinders ? `${info.EngineCylinders} cyl.` : '';
+    const moteur = [dispL, cyl].filter(Boolean).join(' ');
+
+    // Transmission
+    const transRaw = (info.TransmissionStyle || '').toLowerCase();
+    let transmission = '';
+    if (transRaw.includes('cvt')) transmission = 'CVT';
+    else if (transRaw.includes('manual') || transRaw.includes('manuelle')) transmission = 'Manuelle';
+    else if (transRaw.includes('auto')) transmission = 'Automatique';
+
+    // Carburant
+    const fuelRaw = (info.FuelTypePrimary || '').toLowerCase();
+    let carburant = '';
+    if (fuelRaw.includes('electric') && fuelRaw.includes('gas')) carburant = 'Hybride';
+    else if (fuelRaw.includes('hybrid')) carburant = 'Hybride';
+    else if (fuelRaw.includes('electric')) carburant = 'Électrique';
+    else if (fuelRaw.includes('diesel')) carburant = 'Diesel';
+    else if (fuelRaw.includes('gasoline') || fuelRaw.includes('petrol')) carburant = 'Essence';
+
+    if (annee) { $('#f-veh-annee').value = annee; $('#f-veh-annee').classList.add('field-auto'); }
+    if (marque) { $('#f-veh-marque').value = marque; $('#f-veh-marque').classList.add('field-auto'); }
+    if (modele) { $('#f-veh-modele').value = modele; $('#f-veh-modele').classList.add('field-auto'); }
+    if (moteur) { $('#f-veh-moteur').value = moteur; $('#f-veh-moteur').classList.add('field-auto'); }
+    if (transmission) { $('#f-veh-transmission').value = transmission; $('#f-veh-transmission').classList.add('field-auto'); }
+    if (carburant) { $('#f-veh-carburant').value = carburant; $('#f-veh-carburant').classList.add('field-auto'); }
+
+    $('#badge-auto-veh').style.display = 'inline-block';
+
+    qrResult.classList.remove('hidden');
+    qrResult.innerHTML = `
+      <strong>Véhicule identifié et ajouté au formulaire :</strong>
+      <p style="margin:6px 0;"><strong>NIV :</strong> ${esc(vin)}</p>
+      <p style="margin:6px 0;"><strong>Véhicule :</strong> ${esc([annee, marque, modele].filter(Boolean).join(' ') || 'Détails partiels')}</p>
+      <p style="margin:6px 0;"><strong>Mécanique :</strong> ${esc([moteur, transmission, carburant].filter(Boolean).join(' · ') || 'Non spécifiée')}</p>
+    `;
+
+    qrStatus.textContent = 'Informations du véhicule pré-remplies dans l’onglet « 2. Formulaire » !';
+    qrStatus.className = 'status ok';
+  } catch (err) {
+    qrStatus.textContent = `NIV ${vin} inscrit dans le formulaire, mais impossible de joindre le service de décodage (${err.message}).`;
+    qrStatus.className = 'status err';
+  }
+}
+
+/* ============================================================
+   3. CALCUL AUTOMATIQUE DES TAXES
    ============================================================ */
 $('#btn-calc').addEventListener('click', () => {
   const prix = parseFloat($('#f-prix').value) || 0;
@@ -834,7 +1102,7 @@ $('#btn-calc').addEventListener('click', () => {
 });
 
 /* ============================================================
-   3. SAUVEGARDE / CHARGEMENT (localStorage)
+   4. SAUVEGARDE / CHARGEMENT (localStorage)
    ============================================================ */
 function getFormData() {
   const data = {};
@@ -878,11 +1146,12 @@ $('#btn-clear').addEventListener('click', () => {
     $('#contract-form').reset();
     $$('.field-auto').forEach(e => e.classList.remove('field-auto'));
     $('#badge-auto-acheteur').style.display = 'none';
+    $('#badge-auto-veh').style.display = 'none';
   }
 });
 
 /* ============================================================
-   4. GÉNÉRATION DU PDF (pages 1 à 3)
+   5. GÉNÉRATION DU PDF (pages 1 à 3)
    ============================================================ */
 $('#btn-preview').addEventListener('click', () => {
   $$('.tab').forEach(t => t.classList.remove('active'));
@@ -951,7 +1220,7 @@ $('#btn-print').addEventListener('click', () => {
 });
 
 /* ============================================================
-   5. CONSTRUCTION DU HTML DU CONTRAT
+   6. CONSTRUCTION DU HTML DU CONTRAT
    ============================================================ */
 function buildContractHTML(d) {
   const g = (k) => esc(d[k] || '');
@@ -975,7 +1244,6 @@ function buildContractHTML(d) {
   td, th { border: 1px solid #bbb; padding: 1.5mm 2mm; font-size: 9pt; vertical-align: top; }
   th { background: #eef2f6; font-weight: 700; text-align: left; }
   .label-cell { background: #f7f9fb; font-weight: 600; width: 38%; }
-  .center { text-align: center; }
   .small { font-size: 8pt; color: #555; }
   .note { font-size: 8pt; color: #444; font-style: italic; margin: 1mm 0; }
   .signature-box { border: 1px solid #bbb; padding: 3mm; margin-top: 3mm; }
@@ -1011,7 +1279,7 @@ function buildContractHTML(d) {
   <h2>4. IDENTIFICATION DU VÉHICULE</h2>
   <table>
     <tr><td class="label-cell">Année</td><td>${g('veh_annee')}</td><td class="label-cell">Marque</td><td>${g('veh_marque')}</td><td class="label-cell">Modèle</td><td>${g('veh_modele')}</td></tr>
-    <tr><td class="label-cell">NIV (17 caractères)</td><td colspan="5">${g('veh_niv')}</td></tr>
+    <tr><td class="label-cell">NIV (17 caractères)</td><td colspan="5">${g('veh_niv').toUpperCase()}</td></tr>
     <tr><td class="label-cell">Moteur / cylindrée</td><td>${g('veh_moteur')}</td><td class="label-cell">Transmission</td><td>${g('veh_transmission')}</td><td class="label-cell">Couleur</td><td>${g('veh_couleur')}</td></tr>
     <tr><td class="label-cell">Odomètre</td><td>${g('veh_odometre')} km</td><td class="label-cell">Carburant</td><td>${g('veh_carburant')}</td><td class="label-cell">Clés remises</td><td>${g('veh_cles')}</td></tr>
   </table>
@@ -1113,7 +1381,7 @@ function buildContractHTML(d) {
     <tr><td class="label-cell">Année</td><td>${g('veh_annee')}</td></tr>
     <tr><td class="label-cell">Marque</td><td>${g('veh_marque')}</td></tr>
     <tr><td class="label-cell">Modèle</td><td>${g('veh_modele')}</td></tr>
-    <tr><td class="label-cell">NIV</td><td>${g('veh_niv')}</td></tr>
+    <tr><td class="label-cell">NIV</td><td>${g('veh_niv').toUpperCase()}</td></tr>
     <tr><td class="label-cell">Cylindrée moteur</td><td>${g('veh_moteur')}</td></tr>
     <tr><td class="label-cell">Odomètre</td><td>${g('veh_odometre')} km</td></tr>
     <tr><td class="label-cell">Km réels si différents</td><td>${g('km_reel')} km</td></tr>

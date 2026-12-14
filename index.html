@@ -71,6 +71,9 @@
     .checkbox-group { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
     .checkbox-group label { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; font-size: .85rem; margin: 0; cursor: pointer; }
     .checkbox-group input { width: auto; }
+    .options-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 8px 12px; padding: 10px 12px; border: 1px solid #ddd; border-radius: 4px; background: #fafafa; }
+    .options-grid label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; font-size: .84rem; margin: 0; cursor: pointer; color: #222; }
+    .options-grid input[type="checkbox"] { width: auto; margin: 0; }
     .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
     .hidden { display: none !important; }
     .badge { display: inline-block; font-size: .7rem; padding: 2px 8px; border-radius: 10px; background: #e8edf2; color: var(--groupe-ba); font-weight: 600; }
@@ -482,6 +485,38 @@
         <div><label>N° stock / référence interne (optionnel)</label><input type="text" id="st-stock" placeholder="ex. BA-1042"></div>
       </div>
 
+      <!-- LISTE DES OPTIONS ET ÉQUIPEMENTS DU VÉHICULE -->
+      <div style="margin-top:14px;">
+        <label>Équipements et options du véhicule (cocher les options incluses)</label>
+        <div class="options-grid" id="st-options-group">
+          <label><input type="checkbox" class="st-option-cb" value="Traction intégrale (AWD / 4x4)"> Traction intégrale (AWD / 4x4)</label>
+          <label><input type="checkbox" class="st-option-cb" value="Climatisation"> Climatisation</label>
+          <label><input type="checkbox" class="st-option-cb" value="Climatisation bizone"> Climatisation bizone</label>
+          <label><input type="checkbox" class="st-option-cb" value="Caméra de recul"> Caméra de recul</label>
+          <label><input type="checkbox" class="st-option-cb" value="Apple CarPlay / Android Auto"> Apple CarPlay / Android Auto</label>
+          <label><input type="checkbox" class="st-option-cb" value="Bluetooth"> Bluetooth</label>
+          <label><input type="checkbox" class="st-option-cb" value="Système de navigation (GPS)"> Système de navigation (GPS)</label>
+          <label><input type="checkbox" class="st-option-cb" value="Régulateur de vitesse"> Régulateur de vitesse</label>
+          <label><input type="checkbox" class="st-option-cb" value="Régulateur adaptatif"> Régulateur adaptatif</label>
+          <label><input type="checkbox" class="st-option-cb" value="Sièges chauffants"> Sièges chauffants</label>
+          <label><input type="checkbox" class="st-option-cb" value="Volant chauffant"> Volant chauffant</label>
+          <label><input type="checkbox" class="st-option-cb" value="Intérieur en cuir"> Intérieur en cuir</label>
+          <label><input type="checkbox" class="st-option-cb" value="Sièges électriques"> Sièges électriques</label>
+          <label><input type="checkbox" class="st-option-cb" value="Toit ouvrant / panoramique"> Toit ouvrant / panoramique</label>
+          <label><input type="checkbox" class="st-option-cb" value="Démarreur à distance"> Démarreur à distance</label>
+          <label><input type="checkbox" class="st-option-cb" value="Démarrage sans clé"> Démarrage sans clé</label>
+          <label><input type="checkbox" class="st-option-cb" value="Jantes en alliage (Mags)"> Jantes en alliage (Mags)</label>
+          <label><input type="checkbox" class="st-option-cb" value="Détecteur d'angles morts"> Détecteur d'angles morts</label>
+          <label><input type="checkbox" class="st-option-cb" value="Aide au maintien de voie"> Aide au maintien de voie</label>
+          <label><input type="checkbox" class="st-option-cb" value="Hayon électrique"> Hayon électrique</label>
+          <label><input type="checkbox" class="st-option-cb" value="Attache-remorque"> Attache-remorque</label>
+          <label><input type="checkbox" class="st-option-cb" value="Pneus d'hiver inclus"> Pneus d'hiver inclus</label>
+        </div>
+        <div style="margin-top:8px;">
+          <input type="text" id="st-options-autres" placeholder="Autres options ou remarques équipement (ex. Phares DEL, ensemble sport, etc.)">
+        </div>
+      </div>
+
       <div class="grid grid-2" style="margin-top:12px;">
         <div><label>Réparations effectuées depuis la prise de possession</label><textarea id="st-reparations" rows="2" placeholder="Ex: Freins avant neufs, changement d'huile"></textarea></div>
         <div><label>Défectuosités connues et coût estimé</label><textarea id="st-defectuosites" rows="2" placeholder="Aucune défectuosité connue"></textarea></div>
@@ -840,7 +875,6 @@ function parsePermisQuebec(rawText) {
 
   const excluded = /QUÉBEC|QUEBEC|CANADA|PERMIS|CONDUIRE|CLASSE|CLASS|DATE|NAISS|EXP|DÉL|ISS|SEXE|SEX|HAUT|YEUX|EYES|SAAQ|DRIVER|LICENCE|LICENSE|COND|RESTRICT|MENTIONS|DON|ORGANES|SIGNATURE|SOCIÉTÉ|ASSURANCE|AUTOMOBILE|DROITS|PAYÉS/i;
 
-  // 1. Extraction du NUMÉRO DE PERMIS SAAQ (ex: G1234-150585-01)
   const fullTextClean = lines.join(' ');
   const permisRegex = /\b([A-Z])\s*([0-9OIlS]{4})[\s\-–.]*([0-9OIlS]{6})[\s\-–.]*([0-9OIlS]{2})\b/i;
   const permisMatch = fullTextClean.match(permisRegex);
@@ -853,7 +887,6 @@ function parsePermisQuebec(rawText) {
     result.permis = `${permisMatch[1].toUpperCase()}${fixDigits(permisMatch[2])}-${fixDigits(permisMatch[3])}-${fixDigits(permisMatch[4])}`;
   }
 
-  // 2. Extraction de l'ADRESSE
   const cpRegex = /\b([ABCEGHJ-NPRSTVXY][0-9OIlS][ABCEGHJ-NPRSTV-Z])[\s\-]*([0-9OIlS][ABCEGHJ-NPRSTV-Z][0-9OIlS])\b/i;
   const streetKeywords = /\b(RUE|AV|AVE|AVENUE|BOUL|BLVD|BOULEVARD|CH|CHEMIN|RANG|RTE|ROUTE|PL|PLACE|CÔTE|COTE|ALLÉE|ALLEE|CROISS|CROISSANT|TERR|TERRASSE|IMP|IMPASSE|MONTEE|MONTÉE|ST|STREET|RD|ROAD|APP|APT|BUREAU)\b/i;
 
@@ -904,7 +937,6 @@ function parsePermisQuebec(rawText) {
     result.adresse = addrParts.filter(Boolean).join(', ');
   }
 
-  // 3. Extraction robuste du NOM (champ 1) et du PRÉNOM (champ 2)
   const firstAddrIdx = [idxCp, idxField8, idxStreet].filter(idx => idx !== -1).sort((a, b) => a - b)[0];
   const searchLimit = firstAddrIdx !== undefined ? firstAddrIdx : lines.length;
 
@@ -1164,7 +1196,6 @@ function setSelectSmart(sel, rawValue) {
   const val = String(rawValue).trim();
   if (!val) return;
 
-  // Correspondance exacte ou insensible à la casse
   const options = [...el.options];
   const exact = options.find(o => o.value.toLowerCase() === val.toLowerCase() || o.text.toLowerCase() === val.toLowerCase());
   if (exact) {
@@ -1173,7 +1204,6 @@ function setSelectSmart(sel, rawValue) {
     return;
   }
 
-  // Correspondances partielles fréquentes (Transmission / Carburant)
   const low = val.toLowerCase();
   let matched = '';
   if (low.includes('auto')) matched = 'Automatique';
@@ -1239,7 +1269,6 @@ function applyVehicleDetailsToForm(vehData) {
   setAuto('#f-reparations', repVal);
   setAuto('#f-defectuosites', defVal);
 
-  // Synchroniser les usages antérieurs (liste ou texte)
   const usageList = Array.isArray(usagesVal)
     ? usagesVal
     : (typeof usagesVal === 'string' && usagesVal.trim() ? usagesVal.split(',').map(s => s.trim()) : []);
@@ -1268,7 +1297,6 @@ function applyVehicleDetailsToForm(vehData) {
 async function handleQrDecodedText(rawText) {
   qrManualVin.value = rawText;
 
-  // 1. Vérifier si le QR provient de la Feuille de vitre (format JSON structuré)
   let parsedJson = null;
   try {
     const trimmed = rawText.trim();
@@ -1317,7 +1345,6 @@ async function handleQrDecodedText(rawText) {
     return;
   }
 
-  // 2. Sinon, extraire un NIV de 17 caractères et interroger la base NHTSA
   const cleaned = rawText.toUpperCase().replace(/[^A-Z0-9]/g, ' ');
   const vinMatch = cleaned.match(/\bI?([A-HJ-NPR-Z0-9]{17})\b/);
   const vin = vinMatch ? vinMatch[1] : '';
@@ -1364,7 +1391,6 @@ const btnPrintSticker = $('#btn-print-sticker');
 
 let currentStickerPdfBlob = null;
 
-// Auto-remplir la feuille de vitre depuis le NIV (NHTSA)
 $('#btn-st-decode-niv').addEventListener('click', async () => {
   const vin = ($('#st-niv').value || '').trim().toUpperCase();
   if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) {
@@ -1382,7 +1408,7 @@ $('#btn-st-decode-niv').addEventListener('click', async () => {
     if (info.moteur) $('#st-moteur').value = info.moteur;
     if (info.transmission) setSelectSmart('#st-transmission', info.transmission);
     if (info.carburant) setSelectSmart('#st-carburant', info.carburant);
-    stStatus.textContent = 'Caractéristiques importées depuis le NIV ! Complétez le prix, le kilométrage, la couleur et la catégorie OPC.';
+    stStatus.textContent = 'Caractéristiques importées depuis le NIV ! Complétez le prix, le kilométrage, la couleur, les options et la catégorie OPC.';
     stStatus.className = 'status ok';
   } catch (err) {
     stStatus.textContent = 'Impossible de décoder le NIV : ' + err.message;
@@ -1390,7 +1416,6 @@ $('#btn-st-decode-niv').addEventListener('click', async () => {
   }
 });
 
-// Importer depuis le formulaire de vente vers la feuille de vitre
 $('#btn-st-copy-from-form').addEventListener('click', () => {
   $('#st-niv').value = $('#f-veh-niv').value;
   $('#st-annee').value = $('#f-veh-annee').value;
@@ -1424,6 +1449,12 @@ $('#btn-st-copy-from-form').addEventListener('click', () => {
 
 function getStickerData() {
   const checkedUsages = $$('.st-usage-cb:checked').map(cb => cb.value);
+  const checkedOptions = $$('.st-option-cb:checked').map(cb => cb.value);
+  const autresOptions = ($('#st-options-autres').value || '').trim();
+  if (autresOptions) {
+    autresOptions.split(',').map(o => o.trim()).filter(Boolean).forEach(o => checkedOptions.push(o));
+  }
+
   return {
     niv: ($('#st-niv').value || '').trim().toUpperCase(),
     prix: $('#st-prix').value.trim(),
@@ -1438,6 +1469,7 @@ function getStickerData() {
     cles: $('#st-cles').value.trim(),
     categorie: $('#st-categorie').value,
     stock: $('#st-stock').value.trim(),
+    options: checkedOptions,
     reparations: $('#st-reparations').value.trim(),
     defectuosites: $('#st-defectuosites').value.trim(),
     usages: checkedUsages,
@@ -1445,7 +1477,6 @@ function getStickerData() {
   };
 }
 
-// Transférer directement de la feuille de vitre vers le formulaire
 $('#btn-send-sticker-to-form').addEventListener('click', () => {
   const s = getStickerData();
   applyVehicleDetailsToForm(s);
@@ -1453,11 +1484,9 @@ $('#btn-send-sticker-to-form').addEventListener('click', () => {
   stStatus.className = 'status ok';
 });
 
-// Générer la feuille de vitre + le Code QR
 $('#btn-generate-sticker').addEventListener('click', () => {
   const s = getStickerData();
 
-  // Payload JSON compact incluant explicitement couleur (cl), odomètre (km), transmission (tr), clés (ky) et usages (us)
   const qrPayloadObj = {};
   if (s.niv) qrPayloadObj.v = s.niv;
   if (s.annee) qrPayloadObj.y = s.annee;
@@ -1477,7 +1506,6 @@ $('#btn-generate-sticker').addEventListener('click', () => {
 
   const qrString = JSON.stringify(qrPayloadObj);
 
-  // Générer le QR dans le conteneur visible
   stickerQrCanvasDiv.innerHTML = '';
   new QRCode(stickerQrCanvasDiv, {
     text: qrString,
@@ -1567,8 +1595,12 @@ function buildWindowStickerHTML(s, qrDataUrl) {
 
   const usagesHtml = allUsageOptions.map(opt => {
     const checked = (s.usages || []).includes(opt);
-    return `<span style="display:inline-block; margin-right:4mm; margin-bottom:1mm;">${checked ? '[X]' : '[ ]'} ${esc(opt)}</span>`;
+    return `<span style="display:inline-block; margin-right:3.5mm; margin-bottom:0.8mm;">${checked ? '[X]' : '[ ]'} ${esc(opt)}</span>`;
   }).join(' ');
+
+  const optionsHtml = (s.options && s.options.length > 0)
+    ? `<div class="opt-list">${s.options.map(opt => `<span class="opt-item">✓ ${esc(opt)}</span>`).join('')}</div>`
+    : '<span style="color:#555;">Équipement de série selon le modèle.</span>';
 
   return `<!DOCTYPE html>
 <html lang="fr"><head><meta charset="UTF-8">
@@ -1576,27 +1608,29 @@ function buildWindowStickerHTML(s, qrDataUrl) {
   @page { size: A4; margin: 0; }
   * { box-sizing: border-box; }
   body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #111; margin: 0; background: #fff; }
-  .sticker-page { width: 210mm; min-height: 297mm; padding: 14mm 16mm; position: relative; border: 3px solid #1a3a5c; }
-  .top-banner { background: #1a3a5c; color: #fff; padding: 5mm 6mm; display: flex; justify-content: space-between; align-items: center; border-radius: 2mm; }
-  .top-banner h1 { margin: 0; font-size: 18pt; letter-spacing: .5px; }
-  .top-banner .sub { font-size: 9pt; opacity: .9; margin-top: 1mm; }
-  .price-box { background: #c8102e; color: #fff; padding: 3mm 6mm; border-radius: 2mm; text-align: right; }
-  .price-box .lbl { font-size: 8pt; text-transform: uppercase; letter-spacing: .5px; }
-  .price-box .val { font-size: 20pt; font-weight: 800; }
-  .veh-title { font-size: 16pt; font-weight: 800; color: #1a3a5c; margin: 5mm 0 2mm; border-bottom: 2px solid #c8102e; padding-bottom: 2mm; display: flex; justify-content: space-between; }
-  .hero-grid { display: flex; gap: 6mm; margin-top: 4mm; align-items: stretch; }
+  .sticker-page { width: 210mm; min-height: 297mm; padding: 11mm 14mm; position: relative; border: 3px solid #1a3a5c; }
+  .top-banner { background: #1a3a5c; color: #fff; padding: 4mm 5mm; display: flex; justify-content: space-between; align-items: center; border-radius: 2mm; }
+  .top-banner h1 { margin: 0; font-size: 17pt; letter-spacing: .5px; }
+  .top-banner .sub { font-size: 8.5pt; opacity: .9; margin-top: 1mm; }
+  .price-box { background: #c8102e; color: #fff; padding: 2.5mm 5mm; border-radius: 2mm; text-align: right; }
+  .price-box .lbl { font-size: 7.5pt; text-transform: uppercase; letter-spacing: .5px; }
+  .price-box .val { font-size: 18pt; font-weight: 800; }
+  .veh-title { font-size: 15pt; font-weight: 800; color: #1a3a5c; margin: 3.5mm 0 1.5mm; border-bottom: 2px solid #c8102e; padding-bottom: 1.5mm; display: flex; justify-content: space-between; }
+  .hero-grid { display: flex; gap: 5mm; margin-top: 3mm; align-items: stretch; }
   .specs-table { flex: 1; border-collapse: collapse; }
-  .specs-table td { border: 1px solid #bbb; padding: 2.2mm 3mm; font-size: 10pt; }
+  .specs-table td { border: 1px solid #bbb; padding: 1.7mm 2.5mm; font-size: 9.5pt; }
   .specs-table td.lbl { background: #f2f5f9; font-weight: 700; width: 42%; color: #1a3a5c; }
-  .qr-panel { width: 54mm; border: 2px solid #1a3a5c; border-radius: 2mm; padding: 3mm; text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; background: #f9fbfd; }
-  .qr-panel img { width: 44mm; height: 44mm; }
-  .qr-panel .qr-title { font-size: 8.5pt; font-weight: 800; color: #1a3a5c; margin-top: 2mm; }
-  .qr-panel .qr-sub { font-size: 7pt; color: #555; margin-top: 1mm; }
-  h3 { font-size: 10.5pt; color: #1a3a5c; margin: 5mm 0 1.5mm; border-bottom: 1px solid #1a3a5c; padding-bottom: 1mm; text-transform: uppercase; }
-  .box { border: 1px solid #bbb; padding: 2.5mm 3mm; font-size: 9.5pt; min-height: 12mm; background: #fff; }
-  .garantie-badge { display: inline-block; background: #1a3a5c; color: #fff; font-weight: 800; padding: 1.5mm 4mm; border-radius: 1.5mm; font-size: 10.5pt; margin-bottom: 1.5mm; }
-  .note { font-size: 7.8pt; color: #444; font-style: italic; margin-top: 2mm; }
-  .footer { position: absolute; bottom: 8mm; left: 16mm; right: 16mm; font-size: 7.5pt; color: #666; border-top: 1px solid #ccc; padding-top: 1.5mm; display: flex; justify-content: space-between; }
+  .qr-panel { width: 52mm; border: 2px solid #1a3a5c; border-radius: 2mm; padding: 2.5mm; text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; background: #f9fbfd; }
+  .qr-panel img { width: 42mm; height: 42mm; }
+  .qr-panel .qr-title { font-size: 8pt; font-weight: 800; color: #1a3a5c; margin-top: 1.5mm; }
+  .qr-panel .qr-sub { font-size: 6.8pt; color: #555; margin-top: 0.8mm; }
+  h3 { font-size: 9.8pt; color: #1a3a5c; margin: 3.5mm 0 1mm; border-bottom: 1px solid #1a3a5c; padding-bottom: 0.8mm; text-transform: uppercase; }
+  .box { border: 1px solid #bbb; padding: 2mm 2.8mm; font-size: 9pt; min-height: 9mm; background: #fff; }
+  .opt-list { display: flex; flex-wrap: wrap; gap: 1mm 4mm; }
+  .opt-item { display: inline-block; width: 30.5%; font-size: 8.5pt; color: #111; }
+  .garantie-badge { display: inline-block; background: #1a3a5c; color: #fff; font-weight: 800; padding: 1mm 3.5mm; border-radius: 1.5mm; font-size: 9.5pt; margin-bottom: 1mm; }
+  .note { font-size: 7.4pt; color: #444; font-style: italic; margin-top: 1.5mm; }
+  .footer { position: absolute; bottom: 7mm; left: 14mm; right: 14mm; font-size: 7.2pt; color: #666; border-top: 1px solid #ccc; padding-top: 1mm; display: flex; justify-content: space-between; }
 </style></head><body>
 <div class="sticker-page">
   <div class="top-banner">
@@ -1612,7 +1646,7 @@ function buildWindowStickerHTML(s, qrDataUrl) {
 
   <div class="veh-title">
     <span>${esc([s.annee, s.marque, s.modele].filter(Boolean).join(' ') || 'Véhicule d’occasion')}</span>
-    <span style="font-size:10pt; font-weight:600; color:#555;">${s.stock ? 'Stock : ' + esc(s.stock) : ''}</span>
+    <span style="font-size:9.5pt; font-weight:600; color:#555;">${s.stock ? 'Stock : ' + esc(s.stock) : ''}</span>
   </div>
 
   <div class="hero-grid">
@@ -1633,9 +1667,12 @@ function buildWindowStickerHTML(s, qrDataUrl) {
     </div>
   </div>
 
+  <h3>Équipements et options du véhicule</h3>
+  <div class="box">${optionsHtml}</div>
+
   <h3>Garantie légale de bon fonctionnement (Étiquette OPC)</h3>
   <div class="box">
-    <div class="garantie-badge">CATÉGORIE ${esc(s.categorie || 'D')}</div><br>
+    <div class="garantie-badge">CATÉGORIE ${esc(s.categorie || 'D')}</div>  
     <strong>${esc(catDesc[s.categorie] || catDesc.D)}</strong>
     <div class="note">Indépendamment de la catégorie ci-dessus, le véhicule demeure assujetti aux garanties légales d'usage, de durée raisonnable et contre les vices cachés prévues par la Loi sur la protection du consommateur.</div>
   </div>

@@ -69,7 +69,7 @@
     .status.ok { color: #1a7a3a; font-weight: 600; }
     .status.err { color: var(--accent); font-weight: 600; }
     .checkbox-group { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
-    .checkbox-group label { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; font-size: .85rem; margin: 0; }
+    .checkbox-group label { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; font-size: .85rem; margin: 0; cursor: pointer; }
     .checkbox-group input { width: auto; }
     .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
     .hidden { display: none !important; }
@@ -129,7 +129,7 @@
     <!-- BLOC B : SCAN CODE QR / CODE-BARRES VÉHICULE -->
     <div class="card">
       <h2>2. Scanner le code QR de la feuille de vitre (ou code-barres NIV)</h2>
-      <p style="font-size:.85rem; color:#555; margin-top:0;">Scannez le code QR généré sur la feuille de vitre (ou le code-barres NIV du véhicule) pour remplir automatiquement toute la section <strong>Identification du véhicule</strong> et le prix affiché dans le contrat.</p>
+      <p style="font-size:.85rem; color:#555; margin-top:0;">Scannez le code QR généré sur la feuille de vitre (ou le code-barres NIV du véhicule) pour remplir automatiquement toute la section <strong>Identification du véhicule</strong> (année, marque, modèle, NIV, moteur, transmission, couleur, odomètre, carburant, clés) et le prix affiché.</p>
 
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
         <button type="button" class="btn btn-primary" id="btn-qr-camera">Scanner le code QR (Caméra)</button>
@@ -193,10 +193,10 @@
         <div style="margin-top:12px;"><label>NIV (17 caractères)</label><input name="veh_niv" id="f-veh-niv" maxlength="17" pattern="[A-HJ-NPR-Z0-9]{17}" placeholder="Ex: 1HGCM82633A004352" style="text-transform:uppercase;"></div>
         <div class="grid grid-3" style="margin-top:12px;">
           <div><label>Moteur / cylindrée</label><input name="veh_moteur" id="f-veh-moteur"></div>
-          <div><label>Transmission</label><select name="veh_transmission" id="f-veh-transmission"><option value="">--</option><option>Automatique</option><option>Manuelle</option><option>CVT</option></select></div>
+          <div><label>Transmission</label><select name="veh_transmission" id="f-veh-transmission"><option value="">--</option><option value="Automatique">Automatique</option><option value="Manuelle">Manuelle</option><option value="CVT">CVT</option></select></div>
           <div><label>Couleur</label><input name="veh_couleur" id="f-veh-couleur"></div>
           <div><label>Odomètre (km)</label><input name="veh_odometre" id="f-veh-odometre" type="number"></div>
-          <div><label>Carburant</label><select name="veh_carburant" id="f-veh-carburant"><option value="">--</option><option>Essence</option><option>Diesel</option><option>Hybride</option><option>Électrique</option><option>GPL</option></select></div>
+          <div><label>Carburant</label><select name="veh_carburant" id="f-veh-carburant"><option value="">--</option><option value="Essence">Essence</option><option value="Diesel">Diesel</option><option value="Hybride">Hybride</option><option value="Électrique">Électrique</option><option value="GPL">GPL</option></select></div>
           <div><label>Clés remises</label><input name="veh_cles" id="f-veh-cles" type="number" min="0"></div>
         </div>
       </div>
@@ -263,7 +263,20 @@
         <div class="grid grid-2">
           <div><label>Réparations effectuées depuis prise de possession</label><textarea name="reparations" id="f-reparations" rows="2"></textarea></div>
           <div><label>Défectuosités connues divulguées</label><textarea name="defectuosites" id="f-defectuosites" rows="2"></textarea></div>
-          <div><label>Usage antérieur (taxi, location, école, police, ambulance, démonstrateur, courtoisie…)</label><textarea name="usage_anterieur" id="f-usage-anterieur" rows="2"></textarea></div>
+          <div>
+            <label>Usage antérieur</label>
+            <div class="checkbox-group" style="margin-bottom:6px;">
+              <label><input type="checkbox" name="usage_personnel" checked> Usage personnel</label>
+              <label><input type="checkbox" name="usage_taxi"> Taxi</label>
+              <label><input type="checkbox" name="usage_location"> Location</label>
+              <label><input type="checkbox" name="usage_ecole"> École conduite</label>
+              <label><input type="checkbox" name="usage_police"> Police</label>
+              <label><input type="checkbox" name="usage_ambulance"> Ambulance</label>
+              <label><input type="checkbox" name="usage_courtoisie"> Courtoisie</label>
+              <label><input type="checkbox" name="usage_demo"> Démonstrateur</label>
+            </div>
+            <textarea name="usage_anterieur" id="f-usage-anterieur" rows="1" placeholder="Précisions additionnelles sur l'usage antérieur">Usage personnel</textarea>
+          </div>
           <div><label>Ancien propriétaire commercial ou organisme public</label><input name="ancien_proprio" id="f-ancien-proprio"></div>
         </div>
         <div style="margin-top:12px;">
@@ -404,7 +417,7 @@
   <div id="tab-sticker" class="tab-content hidden">
     <div class="card">
       <h2>Créateur de feuille de vitre (Étiquette OPC) + Code QR</h2>
-      <p style="font-size:.85rem; color:#555; margin-top:0;">Créez l'affiche réglementaire à placer dans la vitre du véhicule. Le <strong>code QR généré</strong> contient toutes les caractéristiques du véhicule : il suffira de le scanner dans l'onglet <strong>« 1. Scan »</strong> lors de la vente pour remplir automatiquement le contrat.</p>
+      <p style="font-size:.85rem; color:#555; margin-top:0;">Créez l'affiche réglementaire à placer dans la vitre du véhicule. Le <strong>code QR généré</strong> contient toutes les caractéristiques du véhicule (incluant la couleur, l'odomètre, la transmission et le nombre de clés) : il suffira de le scanner dans l'onglet <strong>« 1. Scan »</strong> lors de la vente pour remplir automatiquement le contrat.</p>
 
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; align-items:flex-end;">
         <div style="flex:1; min-width:220px;">
@@ -424,22 +437,38 @@
         <div><label>Transmission</label>
           <select id="st-transmission">
             <option value="">--</option>
-            <option>Automatique</option>
-            <option>Manuelle</option>
-            <option>CVT</option>
+            <option value="Automatique">Automatique</option>
+            <option value="Manuelle">Manuelle</option>
+            <option value="CVT">CVT</option>
           </select>
         </div>
         <div><label>Carburant</label>
           <select id="st-carburant">
             <option value="">--</option>
-            <option>Essence</option>
-            <option>Diesel</option>
-            <option>Hybride</option>
-            <option>Électrique</option>
-            <option>GPL</option>
+            <option value="Essence">Essence</option>
+            <option value="Diesel">Diesel</option>
+            <option value="Hybride">Hybride</option>
+            <option value="Électrique">Électrique</option>
+            <option value="GPL">GPL</option>
           </select>
         </div>
-        <div><label>Couleur</label><input type="text" id="st-couleur" placeholder="ex. Noir"></div>
+        <div><label>Couleur</label>
+          <select id="st-couleur">
+            <option value="">-- Choisir la couleur --</option>
+            <option value="Noir">Noir</option>
+            <option value="Blanc">Blanc</option>
+            <option value="Gris">Gris</option>
+            <option value="Argent">Argent</option>
+            <option value="Bleu">Bleu</option>
+            <option value="Rouge">Rouge</option>
+            <option value="Beige / Or">Beige / Or</option>
+            <option value="Brun">Brun</option>
+            <option value="Vert">Vert</option>
+            <option value="Orange">Orange</option>
+            <option value="Jaune">Jaune</option>
+            <option value="Autre">Autre</option>
+          </select>
+        </div>
         <div><label>Odomètre (km)</label><input type="number" id="st-odometre" placeholder="ex. 64500"></div>
         <div><label>Clés disponibles</label><input type="number" id="st-cles" value="2" min="0"></div>
         <div><label>Catégorie garantie OPC</label>
@@ -456,8 +485,20 @@
       <div class="grid grid-2" style="margin-top:12px;">
         <div><label>Réparations effectuées depuis la prise de possession</label><textarea id="st-reparations" rows="2" placeholder="Ex: Freins avant neufs, changement d'huile"></textarea></div>
         <div><label>Défectuosités connues et coût estimé</label><textarea id="st-defectuosites" rows="2" placeholder="Aucune défectuosité connue"></textarea></div>
-        <div><label>Usage antérieur (location, taxi, démonstrateur, etc.)</label><input type="text" id="st-usage" placeholder="Usage personnel / Aucun usage commercial"></div>
-        <div><label>Garantie conventionnelle additionnelle (optionnel)</label><input type="text" id="st-garantie-conv" placeholder="Ex: Garantie prolongée 12 mois incluse"></div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label>Utilisations antérieures (cocher les options applicables)</label>
+        <div class="checkbox-group" id="st-usages-group" style="padding:8px 10px; border:1px solid #ddd; border-radius:4px; background:#fafafa;">
+          <label><input type="checkbox" class="st-usage-cb" value="Usage personnel" checked> Usage personnel</label>
+          <label><input type="checkbox" class="st-usage-cb" value="Taxi / transport rémunéré"> Taxi / transport rémunéré</label>
+          <label><input type="checkbox" class="st-usage-cb" value="Location"> Location</label>
+          <label><input type="checkbox" class="st-usage-cb" value="École de conduite"> École de conduite</label>
+          <label><input type="checkbox" class="st-usage-cb" value="Police"> Police</label>
+          <label><input type="checkbox" class="st-usage-cb" value="Ambulance"> Ambulance</label>
+          <label><input type="checkbox" class="st-usage-cb" value="Véhicule de courtoisie"> Véhicule de courtoisie</label>
+          <label><input type="checkbox" class="st-usage-cb" value="Démonstrateur"> Démonstrateur</label>
+        </div>
       </div>
 
       <div class="actions">
@@ -482,7 +523,7 @@
           <ul style="padding-left:18px; margin:6px 0;">
             <li>Imprimez cette feuille de vitre et placez-la dans le véhicule.</li>
             <li>Lors de la vente, ouvrez l'onglet <strong>« 1. Scan »</strong> et scannez ce code QR avec la caméra ou une photo.</li>
-            <li>Toutes les informations (année, marque, modèle, NIV, moteur, transmission, kilométrage, prix, catégorie OPC, réparations) rempliront automatiquement le contrat de vente.</li>
+            <li>Toutes les informations (année, marque, modèle, NIV, moteur, transmission, couleur, kilométrage, clés, prix, catégorie OPC, réparations et usage antérieur) rempliront automatiquement le contrat de vente.</li>
           </ul>
         </div>
       </div>
@@ -1117,6 +1158,41 @@ async function decodeVinNhtsa(vin) {
   };
 }
 
+function setSelectSmart(sel, rawValue) {
+  const el = $(sel);
+  if (!el || rawValue === undefined || rawValue === null) return;
+  const val = String(rawValue).trim();
+  if (!val) return;
+
+  // Correspondance exacte ou insensible à la casse
+  const options = [...el.options];
+  const exact = options.find(o => o.value.toLowerCase() === val.toLowerCase() || o.text.toLowerCase() === val.toLowerCase());
+  if (exact) {
+    el.value = exact.value;
+    el.classList.add('field-auto');
+    return;
+  }
+
+  // Correspondances partielles fréquentes (Transmission / Carburant)
+  const low = val.toLowerCase();
+  let matched = '';
+  if (low.includes('auto')) matched = 'Automatique';
+  else if (low.includes('manu')) matched = 'Manuelle';
+  else if (low.includes('cvt')) matched = 'CVT';
+  else if (low.includes('hybr')) matched = 'Hybride';
+  else if (low.includes('élec') || low.includes('elec')) matched = 'Électrique';
+  else if (low.includes('dies')) matched = 'Diesel';
+  else if (low.includes('ess') || low.includes('gas')) matched = 'Essence';
+
+  if (matched) {
+    const opt = options.find(o => o.value === matched);
+    if (opt) {
+      el.value = opt.value;
+      el.classList.add('field-auto');
+    }
+  }
+}
+
 function applyVehicleDetailsToForm(vehData) {
   const setAuto = (sel, val) => {
     const el = $(sel);
@@ -1126,32 +1202,65 @@ function applyVehicleDetailsToForm(vehData) {
     }
   };
 
-  setAuto('#f-veh-niv', (vehData.niv || vehData.vin || '').toUpperCase());
-  setAuto('#f-veh-annee', vehData.annee || vehData.year);
-  setAuto('#f-veh-marque', vehData.marque || vehData.make);
-  setAuto('#f-veh-modele', vehData.modele || vehData.model);
-  setAuto('#f-veh-moteur', vehData.moteur || vehData.engine);
-  setAuto('#f-veh-transmission', vehData.transmission);
-  setAuto('#f-veh-couleur', vehData.couleur || vehData.color);
-  setAuto('#f-veh-odometre', vehData.odometre || vehData.km);
-  setAuto('#f-veh-carburant', vehData.carburant || vehData.fuel);
-  setAuto('#f-veh-cles', vehData.cles || vehData.keys);
+  const nivVal = vehData.niv ?? vehData.v ?? vehData.vin ?? '';
+  const anneeVal = vehData.annee ?? vehData.y ?? vehData.year ?? '';
+  const marqueVal = vehData.marque ?? vehData.mk ?? vehData.make ?? '';
+  const modeleVal = vehData.modele ?? vehData.md ?? vehData.model ?? '';
+  const moteurVal = vehData.moteur ?? vehData.en ?? vehData.engine ?? '';
+  const transVal = vehData.transmission ?? vehData.tr ?? '';
+  const couleurVal = vehData.couleur ?? vehData.cl ?? vehData.color ?? '';
+  const odoVal = vehData.odometre ?? vehData.km ?? '';
+  const carbVal = vehData.carburant ?? vehData.fl ?? vehData.fuel ?? '';
+  const clesVal = vehData.cles ?? vehData.ky ?? vehData.keys ?? '';
+  const prixVal = vehData.prix ?? vehData.pr ?? '';
+  const catVal = vehData.categorie ?? vehData.cat ?? '';
+  const repVal = vehData.reparations ?? vehData.rep ?? '';
+  const defVal = vehData.defectuosites ?? vehData.def ?? '';
+  const usagesVal = vehData.usages ?? vehData.us ?? vehData.usage ?? '';
 
-  if (vehData.prix !== undefined && vehData.prix !== '') {
-    setAuto('#f-prix', vehData.prix);
+  setAuto('#f-veh-niv', String(nivVal).toUpperCase());
+  setAuto('#f-veh-annee', anneeVal);
+  setAuto('#f-veh-marque', marqueVal);
+  setAuto('#f-veh-modele', modeleVal);
+  setAuto('#f-veh-moteur', moteurVal);
+  setSelectSmart('#f-veh-transmission', transVal);
+  setAuto('#f-veh-couleur', couleurVal);
+  setAuto('#f-veh-odometre', odoVal);
+  setSelectSmart('#f-veh-carburant', carbVal);
+  setAuto('#f-veh-cles', clesVal);
+
+  if (prixVal !== undefined && prixVal !== null && String(prixVal).trim() !== '') {
+    setAuto('#f-prix', prixVal);
   }
-  if (vehData.categorie) {
-    const rad = $(`input[name="categorie"][value="${vehData.categorie}"]`);
+  if (catVal) {
+    const rad = $(`input[name="categorie"][value="${String(catVal).toUpperCase()}"]`);
     if (rad) rad.checked = true;
   }
-  if (vehData.garantie_conv) {
-    const radConv = $('input[name="garantie_conv"][value="oui"]');
-    if (radConv) radConv.checked = true;
-    setAuto('input[name="garantie_conv_detail"]', vehData.garantie_conv);
+  setAuto('#f-reparations', repVal);
+  setAuto('#f-defectuosites', defVal);
+
+  // Synchroniser les usages antérieurs (liste ou texte)
+  const usageList = Array.isArray(usagesVal)
+    ? usagesVal
+    : (typeof usagesVal === 'string' && usagesVal.trim() ? usagesVal.split(',').map(s => s.trim()) : []);
+
+  if (usageList.length > 0) {
+    setAuto('#f-usage-anterieur', usageList.join(', '));
+    const mapUsageCheckboxes = [
+      { key: 'usage_personnel', match: /personnel/i },
+      { key: 'usage_taxi', match: /taxi/i },
+      { key: 'usage_location', match: /location/i },
+      { key: 'usage_ecole', match: /école|ecole/i },
+      { key: 'usage_police', match: /police/i },
+      { key: 'usage_ambulance', match: /ambulance/i },
+      { key: 'usage_courtoisie', match: /courtoisie/i },
+      { key: 'usage_demo', match: /démonstrateur|demonstrateur|demo/i }
+    ];
+    mapUsageCheckboxes.forEach(({ key, match }) => {
+      const cb = $(`input[name="${key}"]`);
+      if (cb) cb.checked = usageList.some(u => match.test(u));
+    });
   }
-  setAuto('#f-reparations', vehData.reparations);
-  setAuto('#f-defectuosites', vehData.defectuosites);
-  setAuto('#f-usage-anterieur', vehData.usage);
 
   $('#badge-auto-veh').style.display = 'inline-block';
 }
@@ -1168,24 +1277,23 @@ async function handleQrDecodedText(rawText) {
     }
   } catch (e) {}
 
-  if (parsedJson && (parsedJson.niv || parsedJson.marque || parsedJson.annee)) {
+  if (parsedJson && (parsedJson.niv || parsedJson.v || parsedJson.marque || parsedJson.mk || parsedJson.annee || parsedJson.y)) {
     const vehData = {
-      niv: parsedJson.niv || parsedJson.v || '',
-      annee: parsedJson.annee || parsedJson.y || '',
-      marque: parsedJson.marque || parsedJson.mk || '',
-      modele: parsedJson.modele || parsedJson.md || '',
-      moteur: parsedJson.moteur || parsedJson.en || '',
-      transmission: parsedJson.transmission || parsedJson.tr || '',
-      couleur: parsedJson.couleur || parsedJson.cl || '',
-      odometre: parsedJson.odometre || parsedJson.km || '',
-      carburant: parsedJson.carburant || parsedJson.fl || '',
-      cles: parsedJson.cles || parsedJson.ky || '',
-      prix: parsedJson.prix || parsedJson.pr || '',
-      categorie: parsedJson.categorie || parsedJson.cat || '',
-      garantie_conv: parsedJson.garantie_conv || parsedJson.gc || '',
-      reparations: parsedJson.reparations || parsedJson.rep || '',
-      defectuosites: parsedJson.defectuosites || parsedJson.def || '',
-      usage: parsedJson.usage || parsedJson.us || ''
+      niv: parsedJson.niv ?? parsedJson.v ?? '',
+      annee: parsedJson.annee ?? parsedJson.y ?? '',
+      marque: parsedJson.marque ?? parsedJson.mk ?? '',
+      modele: parsedJson.modele ?? parsedJson.md ?? '',
+      moteur: parsedJson.moteur ?? parsedJson.en ?? '',
+      transmission: parsedJson.transmission ?? parsedJson.tr ?? '',
+      couleur: parsedJson.couleur ?? parsedJson.cl ?? '',
+      odometre: parsedJson.odometre ?? parsedJson.km ?? '',
+      carburant: parsedJson.carburant ?? parsedJson.fl ?? '',
+      cles: parsedJson.cles ?? parsedJson.ky ?? '',
+      prix: parsedJson.prix ?? parsedJson.pr ?? '',
+      categorie: parsedJson.categorie ?? parsedJson.cat ?? '',
+      reparations: parsedJson.reparations ?? parsedJson.rep ?? '',
+      defectuosites: parsedJson.defectuosites ?? parsedJson.def ?? '',
+      usages: parsedJson.usages ?? parsedJson.us ?? parsedJson.usage ?? ''
     };
 
     applyVehicleDetailsToForm(vehData);
@@ -1194,10 +1302,17 @@ async function handleQrDecodedText(rawText) {
     qrResult.innerHTML = `
       <strong>Fiche véhicule de la feuille de vitre chargée dans le formulaire :</strong>
       <p style="margin:6px 0;"><strong>Véhicule :</strong> ${esc([vehData.annee, vehData.marque, vehData.modele].filter(Boolean).join(' '))} — <strong>NIV :</strong> ${esc(vehData.niv)}</p>
-      <p style="margin:6px 0;"><strong>Détails :</strong> ${esc([vehData.moteur, vehData.transmission, vehData.carburant, vehData.couleur, vehData.odometre ? vehData.odometre + ' km' : ''].filter(Boolean).join(' · '))}</p>
+      <p style="margin:6px 0;"><strong>Spécifications :</strong> ${esc([
+        vehData.moteur,
+        vehData.transmission,
+        vehData.carburant,
+        vehData.couleur ? 'Couleur : ' + vehData.couleur : '',
+        vehData.odometre !== '' ? vehData.odometre + ' km' : '',
+        vehData.cles !== '' ? vehData.cles + ' clé(s)' : ''
+      ].filter(Boolean).join(' · '))}</p>
       <p style="margin:6px 0;"><strong>Prix affiché :</strong> ${vehData.prix ? money(vehData.prix) : 'Non précisé'} · <strong>Catégorie OPC :</strong> ${esc(vehData.categorie || 'Non précisée')}</p>
     `;
-    qrStatus.textContent = 'Tous les détails du véhicule ont été transférés dans l’onglet « 2. Formulaire de vente » !';
+    qrStatus.textContent = 'Tous les détails du véhicule (couleur, odomètre, transmission, clés, etc.) ont été transférés dans l’onglet « 2. Formulaire de vente » !';
     qrStatus.className = 'status ok';
     return;
   }
@@ -1265,9 +1380,9 @@ $('#btn-st-decode-niv').addEventListener('click', async () => {
     if (info.marque) $('#st-marque').value = info.marque;
     if (info.modele) $('#st-modele').value = info.modele;
     if (info.moteur) $('#st-moteur').value = info.moteur;
-    if (info.transmission) $('#st-transmission').value = info.transmission;
-    if (info.carburant) $('#st-carburant').value = info.carburant;
-    stStatus.textContent = 'Caractéristiques importées depuis le NIV ! Complétez le prix, le kilométrage et la catégorie OPC.';
+    if (info.transmission) setSelectSmart('#st-transmission', info.transmission);
+    if (info.carburant) setSelectSmart('#st-carburant', info.carburant);
+    stStatus.textContent = 'Caractéristiques importées depuis le NIV ! Complétez le prix, le kilométrage, la couleur et la catégorie OPC.';
     stStatus.className = 'status ok';
   } catch (err) {
     stStatus.textContent = 'Impossible de décoder le NIV : ' + err.message;
@@ -1282,9 +1397,9 @@ $('#btn-st-copy-from-form').addEventListener('click', () => {
   $('#st-marque').value = $('#f-veh-marque').value;
   $('#st-modele').value = $('#f-veh-modele').value;
   $('#st-moteur').value = $('#f-veh-moteur').value;
-  $('#st-transmission').value = $('#f-veh-transmission').value;
-  $('#st-carburant').value = $('#f-veh-carburant').value;
-  $('#st-couleur').value = $('#f-veh-couleur').value;
+  setSelectSmart('#st-transmission', $('#f-veh-transmission').value);
+  setSelectSmart('#st-carburant', $('#f-veh-carburant').value);
+  setSelectSmart('#st-couleur', $('#f-veh-couleur').value);
   $('#st-odometre').value = $('#f-veh-odometre').value;
   $('#st-cles').value = $('#f-veh-cles').value || '2';
   $('#st-prix').value = $('#f-prix').value;
@@ -1292,13 +1407,23 @@ $('#btn-st-copy-from-form').addEventListener('click', () => {
   if (cat) $('#st-categorie').value = cat.value;
   $('#st-reparations').value = $('#f-reparations').value;
   $('#st-defectuosites').value = $('#f-defectuosites').value;
-  $('#st-usage').value = $('#f-usage-anterieur').value;
-  $('#st-garantie-conv').value = $('input[name="garantie_conv_detail"]').value;
+
+  const usageTxt = ($('#f-usage-anterieur').value || '').toLowerCase();
+  $$('.st-usage-cb').forEach(cb => {
+    const valLow = cb.value.toLowerCase();
+    cb.checked = usageTxt.includes(valLow.split(' ')[0]);
+  });
+  if (!$$('.st-usage-cb').some(cb => cb.checked)) {
+    const defCb = $('.st-usage-cb[value="Usage personnel"]');
+    if (defCb) defCb.checked = true;
+  }
+
   stStatus.textContent = 'Données importées depuis le formulaire de vente.';
   stStatus.className = 'status ok';
 });
 
 function getStickerData() {
+  const checkedUsages = $$('.st-usage-cb:checked').map(cb => cb.value);
   return {
     niv: ($('#st-niv').value || '').trim().toUpperCase(),
     prix: $('#st-prix').value.trim(),
@@ -1308,15 +1433,15 @@ function getStickerData() {
     moteur: $('#st-moteur').value.trim(),
     transmission: $('#st-transmission').value,
     carburant: $('#st-carburant').value,
-    couleur: $('#st-couleur').value.trim(),
+    couleur: $('#st-couleur').value,
     odometre: $('#st-odometre').value.trim(),
     cles: $('#st-cles').value.trim(),
     categorie: $('#st-categorie').value,
     stock: $('#st-stock').value.trim(),
     reparations: $('#st-reparations').value.trim(),
     defectuosites: $('#st-defectuosites').value.trim(),
-    usage: $('#st-usage').value.trim(),
-    garantie_conv: $('#st-garantie-conv').value.trim()
+    usages: checkedUsages,
+    usage: checkedUsages.length > 0 ? checkedUsages.join(', ') : 'Usage personnel'
   };
 }
 
@@ -1324,7 +1449,7 @@ function getStickerData() {
 $('#btn-send-sticker-to-form').addEventListener('click', () => {
   const s = getStickerData();
   applyVehicleDetailsToForm(s);
-  stStatus.textContent = 'Détails du véhicule transférés dans l’onglet « 2. Formulaire de vente » !';
+  stStatus.textContent = 'Tous les détails du véhicule (couleur, odomètre, transmission, clés, usage) ont été transférés dans l’onglet « 2. Formulaire de vente » !';
   stStatus.className = 'status ok';
 });
 
@@ -1332,7 +1457,7 @@ $('#btn-send-sticker-to-form').addEventListener('click', () => {
 $('#btn-generate-sticker').addEventListener('click', () => {
   const s = getStickerData();
 
-  // Payload JSON compact pour que le QR reste facile et rapide à scanner
+  // Payload JSON compact incluant explicitement couleur (cl), odomètre (km), transmission (tr), clés (ky) et usages (us)
   const qrPayloadObj = {};
   if (s.niv) qrPayloadObj.v = s.niv;
   if (s.annee) qrPayloadObj.y = s.annee;
@@ -1342,14 +1467,13 @@ $('#btn-generate-sticker').addEventListener('click', () => {
   if (s.transmission) qrPayloadObj.tr = s.transmission;
   if (s.carburant) qrPayloadObj.fl = s.carburant;
   if (s.couleur) qrPayloadObj.cl = s.couleur;
-  if (s.odometre) qrPayloadObj.km = s.odometre;
-  if (s.cles) qrPayloadObj.ky = s.cles;
-  if (s.prix) qrPayloadObj.pr = s.prix;
+  if (s.odometre !== '') qrPayloadObj.km = s.odometre;
+  if (s.cles !== '') qrPayloadObj.ky = s.cles;
+  if (s.prix !== '') qrPayloadObj.pr = s.prix;
   if (s.categorie) qrPayloadObj.cat = s.categorie;
-  if (s.garantie_conv) qrPayloadObj.gc = s.garantie_conv;
   if (s.reparations) qrPayloadObj.rep = s.reparations.slice(0, 120);
   if (s.defectuosites) qrPayloadObj.def = s.defectuosites.slice(0, 120);
-  if (s.usage) qrPayloadObj.us = s.usage.slice(0, 80);
+  if (s.usages && s.usages.length) qrPayloadObj.us = s.usages.join(', ');
 
   const qrString = JSON.stringify(qrPayloadObj);
 
@@ -1366,13 +1490,11 @@ $('#btn-generate-sticker').addEventListener('click', () => {
 
   stickerResultCard.classList.remove('hidden');
 
-  // Attendre le rendu du canvas QR pour récupérer son DataURL et l'intégrer dans l'affiche PDF
   setTimeout(() => {
     const qrCanvas = stickerQrCanvasDiv.querySelector('canvas');
     const qrImg = stickerQrCanvasDiv.querySelector('img');
     const qrDataUrl = qrCanvas ? qrCanvas.toDataURL('image/png') : (qrImg ? qrImg.src : '');
 
-    // Bouton télécharger QR seul (PNG)
     $('#btn-download-qr-png').onclick = () => {
       if (!qrDataUrl) return;
       const a = document.createElement('a');
@@ -1431,6 +1553,22 @@ function buildWindowStickerHTML(s, qrDataUrl) {
     C: 'Catégorie C — 1 mois ou 1 700 km (selon la 1re limite atteinte)',
     D: 'Catégorie D — Aucune garantie de bon fonctionnement (art. 159 LPC)'
   };
+
+  const allUsageOptions = [
+    'Usage personnel',
+    'Taxi / transport rémunéré',
+    'Location',
+    'École de conduite',
+    'Police',
+    'Ambulance',
+    'Véhicule de courtoisie',
+    'Démonstrateur'
+  ];
+
+  const usagesHtml = allUsageOptions.map(opt => {
+    const checked = (s.usages || []).includes(opt);
+    return `<span style="display:inline-block; margin-right:4mm; margin-bottom:1mm;">${checked ? '[X]' : '[ ]'} ${esc(opt)}</span>`;
+  }).join(' ');
 
   return `<!DOCTYPE html>
 <html lang="fr"><head><meta charset="UTF-8">
@@ -1499,7 +1637,6 @@ function buildWindowStickerHTML(s, qrDataUrl) {
   <div class="box">
     <div class="garantie-badge">CATÉGORIE ${esc(s.categorie || 'D')}</div><br>
     <strong>${esc(catDesc[s.categorie] || catDesc.D)}</strong>
-    ${s.garantie_conv ? `<div style="margin-top:2mm;"><strong>Garantie conventionnelle additionnelle :</strong> ${esc(s.garantie_conv)}</div>` : ''}
     <div class="note">Indépendamment de la catégorie ci-dessus, le véhicule demeure assujetti aux garanties légales d'usage, de durée raisonnable et contre les vices cachés prévues par la Loi sur la protection du consommateur.</div>
   </div>
 
@@ -1509,8 +1646,8 @@ function buildWindowStickerHTML(s, qrDataUrl) {
   <h3>Défectuosités connues et évaluation du coût</h3>
   <div class="box">${esc(s.defectuosites || 'Aucune défectuosité connue au moment de la mise en vente.')}</div>
 
-  <h3>Utilisations antérieures & mentions légales</h3>
-  <div class="box">${esc(s.usage || 'Usage personnel régulier — aucun usage antérieur comme taxi, école de conduite, police ou location commerciale déclaré.')}</div>
+  <h3>Utilisations antérieures</h3>
+  <div class="box">${usagesHtml}</div>
 
   <p class="note">Cette étiquette doit être apposée sur le véhicule offert en vente de manière à pouvoir être lue entièrement de l'extérieur, et être jointe au contrat de vente lors de la transaction.</p>
 
@@ -1834,7 +1971,7 @@ function buildContractHTML(d) {
   <p class="note">Si une défectuosité est inscrite avec une évaluation de coût, le commerçant est lié par cette évaluation conformément à la loi.</p>
 
   <h3>UTILISATIONS ANTÉRIEURES — COCHER ET DÉTAILLER</h3>
-  <p>${gc('usage_taxi','on')} Taxi / transport rémunéré   ${gc('usage_ecole','on')} École de conduite   ${gc('usage_police','on')} Police   ${gc('usage_ambulance','on')} Ambulance   ${gc('usage_location','on')} Location   ${gc('usage_courtoisie','on')} Véhicule pour la clientèle   ${gc('usage_demo','on')} Démonstrateur</p>
+  <p>${gc('usage_personnel','on')} Usage personnel   ${gc('usage_taxi','on')} Taxi / transport rémunéré   ${gc('usage_ecole','on')} École de conduite   ${gc('usage_police','on')} Police   ${gc('usage_ambulance','on')} Ambulance   ${gc('usage_location','on')} Location   ${gc('usage_courtoisie','on')} Véhicule pour la clientèle   ${gc('usage_demo','on')} Démonstrateur</p>
   <p>Identité du commerce ou organisme propriétaire / locataire, s'il y a lieu : ${g('ancien_proprio')}</p>
 
   <h3>AUTRES MENTIONS</h3>

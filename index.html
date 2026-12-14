@@ -161,7 +161,7 @@
         <h2>1. Commerçant</h2>
         <div class="grid grid-2">
           <div><label>Nom légal</label><input name="commercant_nom" value="Groupe BA Automobile inc." readonly></div>
-          <div><label>Adresse complète</label><input name="commercant_adresse"></div>
+          <div><label>Adresse complète</label><input name="commercant_adresse" value="1080 route 343 saint-amboise-de-Kildare QC j0k 1C0"></div>
           <div><label>Téléphone</label><input name="commercant_tel" value="438-823-2325"></div>
           <div><label>Courriel</label><input name="commercant_email" type="email" value="Groupe.ba.automobile@gmail.com"></div>
           <div><label>N° de permis de commerçant (OPC)</label><input name="commercant_permis" value="2111948-1"></div>
@@ -185,8 +185,8 @@
       <div class="card">
         <h2>3. Lieu et date du contrat</h2>
         <div class="grid grid-2">
-          <div><label>Lieu (ville, province)</label><input name="lieu" placeholder="ex. Repentigny, QC"></div>
-          <div><label>Date</label><input name="date_contrat" type="date"></div>
+          <div><label>Lieu (ville, province)</label><input name="lieu" id="f-lieu" value="Saint-Ambroise-de-Kildare, QC" placeholder="ex. Saint-Ambroise-de-Kildare, QC"></div>
+          <div><label>Date</label><input name="date_contrat" id="f-date-contrat" type="date"></div>
         </div>
       </div>
 
@@ -213,13 +213,13 @@
         <div class="grid grid-2">
           <div><label>Prix de vente avant taxes ($)</label><input name="prix_vente" type="number" step="0.01" id="f-prix"></div>
           <div><label>Droits exigibles (préciser) ($)</label><input name="droits" type="number" step="0.01" id="f-droits"></div>
-          <div><label>TPS ($)</label><input name="tps" type="number" step="0.01" id="f-tps"></div>
-          <div><label>TVQ ($)</label><input name="tvq" type="number" step="0.01" id="f-tvq"></div>
+          <div><label>TPS (5 %) ($)</label><input name="tps" type="number" step="0.01" id="f-tps"></div>
+          <div><label>TVQ ($ — perçue par la SAAQ)</label><input name="tvq" type="number" step="0.01" id="f-tvq" value="0.00"></div>
           <div><label>Autres frais convenus ($)</label><input name="autres_frais" type="number" step="0.01" id="f-autres"></div>
           <div><label>Total à débourser ($)</label><input name="total" type="number" step="0.01" id="f-total" readonly></div>
         </div>
-        <p class="status" style="font-size:.8rem;">Les taxes affichées sont indicatives. Vérifiez leur assiette et les droits applicables à la transaction avant de conclure la vente.</p>
-        <button type="button" class="btn btn-outline" id="btn-calc" style="margin-top:8px;">Recalculer les taxes</button>
+        <p class="status" style="font-size:.8rem;">Le recalcul applique uniquement la TPS de 5 % sur le prix de vente et les droits exigibles; la TVQ est perçue par la SAAQ.</p>
+        <button type="button" class="btn btn-outline" id="btn-calc" style="margin-top:8px;">Recalculer les taxes (5 % TPS)</button>
       </div>
 
       <div class="card">
@@ -233,9 +233,9 @@
         </div>
         <div class="grid grid-3">
           <div><label>Dépôt reçu ($)</label><input name="depot" type="number" step="0.01"></div>
-          <div><label>Date du dépôt</label><input name="depot_date" type="date"></div>
+          <div><label>Date du dépôt</label><input name="depot_date" id="f-depot-date" type="date"></div>
           <div><label>Solde avant livraison ($)</label><input name="solde" type="number" step="0.01"></div>
-          <div><label>Date limite du solde</label><input name="solde_date" type="date"></div>
+          <div><label>Date limite du solde</label><input name="solde_date" id="f-solde-date" type="date"></div>
           <div><label>Échange — Marque/modèle</label><input name="echange_modele"></div>
           <div><label>Échange — NIV</label><input name="echange_niv"></div>
           <div><label>Échange — Valeur ($)</label><input name="echange_valeur" type="number" step="0.01"></div>
@@ -329,8 +329,8 @@
       <div class="card">
         <h2>10. Livraison</h2>
         <div class="grid grid-3">
-          <div><label>Date prévue</label><input name="livraison_prevue" type="date"></div>
-          <div><label>Livraison réelle (date)</label><input name="livraison_reelle_date" type="date"></div>
+          <div><label>Date prévue</label><input name="livraison_prevue" id="f-livraison-prevue" type="date"></div>
+          <div><label>Livraison réelle (date)</label><input name="livraison_reelle_date" id="f-livraison-reelle-date" type="date"></div>
           <div><label>Livraison réelle (heure)</label><input name="livraison_reelle_heure" type="time"></div>
           <div><label>Odomètre à la livraison (km)</label><input name="livraison_odometre" type="number"></div>
           <div><label>Clés remises</label><input name="livraison_cles" type="number"></div>
@@ -342,7 +342,7 @@
         <h2>11. Procédure en cas de problème</h2>
         <div class="grid grid-2">
           <div><label>Téléphone / courriel</label><input name="probleme_contact" value="438-823-2325 · Groupe.ba.automobile@gmail.com"></div>
-          <div><label>Personne-ressource</label><input name="probleme_personne"></div>
+          <div><label>Personne-ressource</label><input name="probleme_personne" value="Brahim Makni"></div>
         </div>
       </div>
 
@@ -381,15 +381,15 @@
         <div class="grid grid-2">
           <div style="border:1px solid #ddd; padding:12px; border-radius:6px;">
             <strong>Commerçant — Groupe BA Automobile inc.</strong>
-            <div style="margin-top:8px;"><label>Nom du représentant</label><input name="sig_commercant_nom"></div>
+            <div style="margin-top:8px;"><label>Nom du représentant</label><input name="sig_commercant_nom" value="Brahim Makni"></div>
             <div style="margin-top:8px;"><label>Signature (nom saisi)</label><input name="sig_commercant_sign"></div>
-            <div style="margin-top:8px;"><label>Date</label><input name="sig_commercant_date" type="date"></div>
+            <div style="margin-top:8px;"><label>Date</label><input name="sig_commercant_date" id="f-sig-commercant-date" type="date"></div>
           </div>
           <div style="border:1px solid #ddd; padding:12px; border-radius:6px;">
             <strong>Acheteur</strong>
             <div style="margin-top:8px;"><label>Nom</label><input name="sig_acheteur_nom"></div>
             <div style="margin-top:8px;"><label>Signature (nom saisi)</label><input name="sig_acheteur_sign"></div>
-            <div style="margin-top:8px;"><label>Date</label><input name="sig_acheteur_date" type="date"></div>
+            <div style="margin-top:8px;"><label>Date</label><input name="sig_acheteur_date" id="f-sig-acheteur-date" type="date"></div>
           </div>
         </div>
       </div>
@@ -578,6 +578,14 @@
 
 const $ = (sel, ctx = document) => ctx.querySelector(sel);
 const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
+
+function getTodayISO() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
 function formatDateFR(iso) {
   if (!iso) return '____/____/______';
@@ -1701,22 +1709,69 @@ function buildWindowStickerHTML(s, qrDataUrl) {
 }
 
 /* ============================================================
-   4. CALCUL AUTOMATIQUE DES TAXES
+   4. CALCUL AUTOMATIQUE DES TAXES (TPS 5 % SEULEMENT ; TVQ SAAQ)
    ============================================================ */
 $('#btn-calc').addEventListener('click', () => {
   const prix = parseFloat($('#f-prix').value) || 0;
   const droits = parseFloat($('#f-droits').value) || 0;
   const autres = parseFloat($('#f-autres').value) || 0;
   const tps = (prix + droits) * 0.05;
-  const tvq = (prix + droits) * 0.09975;
+  const tvq = 0; // Perçue par la SAAQ
   $('#f-tps').value = tps.toFixed(2);
   $('#f-tvq').value = tvq.toFixed(2);
   $('#f-total').value = (prix + droits + tps + tvq + autres).toFixed(2);
 });
 
 /* ============================================================
-   5. SAUVEGARDE / CHARGEMENT (localStorage)
+   5. INITIALISATION DES DATES ET SAUVEGARDE / CHARGEMENT
    ============================================================ */
+function setTodayDates() {
+  const today = getTodayISO();
+  const dateFields = [
+    '#f-date-contrat',
+    '#f-depot-date',
+    '#f-solde-date',
+    '#f-livraison-prevue',
+    '#f-livraison-reelle-date',
+    '#f-sig-commercant-date',
+    '#f-sig-acheteur-date'
+  ];
+  dateFields.forEach(sel => {
+    const el = $(sel);
+    if (el && !el.value) el.value = today;
+  });
+}
+
+function restoreMerchantDefaults() {
+  const today = getTodayISO();
+  const defaults = {
+    commercant_nom: 'Groupe BA Automobile inc.',
+    commercant_adresse: '1080 route 343 saint-amboise-de-Kildare QC j0k 1C0',
+    commercant_tel: '438-823-2325',
+    commercant_email: 'Groupe.ba.automobile@gmail.com',
+    commercant_permis: '2111948-1',
+    commercant_saaq: 'A2454',
+    commercant_tps: '754043578 RT0001',
+    commercant_tvq: '1234161527 TQ0001',
+    lieu: 'Saint-Ambroise-de-Kildare, QC',
+    date_contrat: today,
+    tvq: '0.00',
+    depot_date: today,
+    solde_date: today,
+    livraison_prevue: today,
+    livraison_reelle_date: today,
+    probleme_contact: '438-823-2325 · Groupe.ba.automobile@gmail.com',
+    probleme_personne: 'Brahim Makni',
+    sig_commercant_nom: 'Brahim Makni',
+    sig_commercant_date: today,
+    sig_acheteur_date: today
+  };
+  Object.entries(defaults).forEach(([name, val]) => {
+    const el = $(`#contract-form [name="${name}"]`);
+    if (el) el.value = val;
+  });
+}
+
 function getFormData() {
   const data = {};
   $$('#contract-form [name]').forEach(el => {
@@ -1744,23 +1799,6 @@ function setFormData(data) {
   });
 }
 
-function restoreMerchantDefaults() {
-  const defaults = {
-    commercant_nom: 'Groupe BA Automobile inc.',
-    commercant_tel: '438-823-2325',
-    commercant_email: 'Groupe.ba.automobile@gmail.com',
-    commercant_permis: '2111948-1',
-    commercant_saaq: 'A2454',
-    commercant_tps: '754043578 RT0001',
-    commercant_tvq: '1234161527 TQ0001',
-    probleme_contact: '438-823-2325 · Groupe.ba.automobile@gmail.com'
-  };
-  Object.entries(defaults).forEach(([name, val]) => {
-    const el = $(`#contract-form [name="${name}"]`);
-    if (el) el.value = val;
-  });
-}
-
 $('#btn-save').addEventListener('click', () => {
   localStorage.setItem('groupe_ba_contrat', JSON.stringify(getFormData()));
   alert('Données sauvegardées localement.');
@@ -1780,6 +1818,10 @@ $('#btn-clear').addEventListener('click', () => {
     $('#badge-auto-veh').style.display = 'none';
   }
 });
+
+// Initialisation au chargement de la page
+setTodayDates();
+restoreMerchantDefaults();
 
 /* ============================================================
    6. GÉNÉRATION DU PDF CONTRAT (pages 1 à 3)
@@ -1917,13 +1959,13 @@ function buildContractHTML(d) {
   </table>
 
   <h2>5. PRIX, DROITS EXIGIBLES, TAXES ET TOTAL</h2>
-  <p class="note">Détailler le prix du véhicule, les droits exigibles en vertu d'une loi fédérale ou provinciale, les taxes et tout autre montant réellement exigé. Décrire tout frais additionnel.</p>
+  <p class="note">Détailler le prix du véhicule, les droits exigibles en vertu d'une loi fédérale ou provinciale, les taxes et tout autre montant réellement exigé. La TVQ est perçue par la SAAQ.</p>
   <table>
     <tr><th>Poste</th><th style="width:30%">Montant</th></tr>
     <tr><td>Prix de vente avant taxes</td><td>${money(d.prix_vente)}</td></tr>
     <tr><td>Droits exigibles par la loi (préciser)</td><td>${money(d.droits)}</td></tr>
     <tr><td>TPS (5 %) — N° ${g('commercant_tps') || '754043578 RT0001'}</td><td>${money(d.tps)}</td></tr>
-    <tr><td>TVQ (9,975 %) — N° ${g('commercant_tvq') || '1234161527 TQ0001'}</td><td>${money(d.tvq)}</td></tr>
+    <tr><td>TVQ (perçue par la SAAQ) — N° ${g('commercant_tvq') || '1234161527 TQ0001'}</td><td>${money(d.tvq)}</td></tr>
     <tr><td>Autres frais convenus et détaillés</td><td>${money(d.autres_frais)}</td></tr>
     <tr style="font-weight:700; background:#eef2f6;"><td>TOTAL À DÉBOURSER</td><td>${money(d.total)}</td></tr>
   </table>

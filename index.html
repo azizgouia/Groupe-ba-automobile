@@ -387,8 +387,8 @@
           </div>
           <div style="border:1px solid #ddd; padding:12px; border-radius:6px;">
             <strong>Acheteur</strong>
-            <div style="margin-top:8px;"><label>Nom</label><input name="sig_acheteur_nom"></div>
-            <div style="margin-top:8px;"><label>Signature (nom saisi)</label><input name="sig_acheteur_sign"></div>
+            <div style="margin-top:8px;"><label>Nom</label><input name="sig_acheteur_nom" id="f-sig-acheteur-nom"></div>
+            <div style="margin-top:8px;"><label>Signature (nom saisi)</label><input name="sig_acheteur_sign" id="f-sig-acheteur-sign"></div>
             <div style="margin-top:8px;"><label>Date</label><input name="sig_acheteur_date" id="f-sig-acheteur-date" type="date"></div>
           </div>
         </div>
@@ -602,6 +602,17 @@ function esc(s) {
     .replace(/</g, '<')
     .replace(/>/g, '>');
 }
+
+// Synchroniser le nom de l'acheteur vers le champ Signature Acheteur si l'utilisateur édite manuellement
+$('#f-acheteur-nom').addEventListener('input', (e) => {
+  const sigNom = $('#f-sig-acheteur-nom');
+  if (sigNom && !sigNom.dataset.manualEdit) {
+    sigNom.value = e.target.value;
+  }
+});
+$('#f-sig-acheteur-nom').addEventListener('input', (e) => {
+  e.target.dataset.manualEdit = e.target.value.trim() ? '1' : '';
+});
 
 /* ---------- Navigation onglets ---------- */
 $$('.tab').forEach(tab => {
@@ -843,8 +854,12 @@ btnOcr.addEventListener('click', async () => {
     if (extracted.nomComplet) {
       $('#f-acheteur-nom').value = extracted.nomComplet;
       $('#f-acheteur-nom').classList.add('field-auto');
-      const sigNom = $('input[name="sig_acheteur_nom"]');
-      if (sigNom && !sigNom.value) sigNom.value = extracted.nomComplet;
+      const sigNom = $('#f-sig-acheteur-nom');
+      if (sigNom) {
+        sigNom.value = extracted.nomComplet;
+        sigNom.classList.add('field-auto');
+        delete sigNom.dataset.manualEdit;
+      }
       hasAny = true;
     }
     if (extracted.permis) {
@@ -876,6 +891,26 @@ btnOcr.addEventListener('click', async () => {
     ocrProgress.classList.add('hidden');
   }
 });
+
+/**
+ * Nettoie un fragment d'adresse en retirant les artefacts OCR courants en début de ligne
+ * (ex: icône/champ "8" lu comme "S", "P", "8" devant le numéro civique).
+ */
+function cleanAddressFragment(rawLine) {
+  let s = rawLine
+    .replace(/^(?:8|S|P)\s*[\s.):\-]+/i, '')
+    .replace(/^(ADRESSE|ADDRESS)[\s:.-]*/i, '')
+    .trim();
+
+  // Cas fréquent : un caractère isolé ("S", "P", "8") collé ou séparé par un espace avant un numéro civique (ex: "S 1234 rue..." ou "P1234 rue...")
+  s = s.replace(/^(?:[SP8])\s+(?=\d{1,6}\b)/i, '');
+  s = s.replace(/^(?:[SP])(?=\d{2,6}\s+[A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ])/i, '');
+
+  // Retire un caractère isolé bizarre en fin de chaîne (ex. " p" ou " s" isolé)
+  s = s.replace(/\s+[A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ]$/i, '');
+
+  return s.trim();
+}
 
 function parsePermisQuebec(rawText) {
   const lines = rawText
@@ -910,16 +945,13 @@ function parsePermisQuebec(rawText) {
   };
 
   let idxCp = lines.findIndex(l => cpRegex.test(l));
-  let idxField8 = lines.findIndex(l => /^8[\s.):\-]+/.test(l));
-  let idxStreet = lines.findIndex(l => /^\d{1,6}\s+/.test(l) && (streetKeywords.test(l) || l.length > 8) && !/\d{4}[\/\-]\d{2}/.test(l));
+  let idxField8 = lines.findIndex(l => /^(?:8|S|P)\s*[\s.):\-]+/.test(l) && /\d/.test(l));
+  let idxStreet = lines.findIndex(l => {
+    const cleaned = cleanAddressFragment(l);
+    return /^\d{1,6}\s+/.test(cleaned) && (streetKeywords.test(cleaned) || cleaned.length > 8) && !/\d{4}[\/\-]\d{2}/.test(cleaned);
+  });
 
-  const cleanAddrLine = (l) => {
-    return normalizePostalCode(
-      l.replace(/^8[\s.):\-]+/, '')
-       .replace(/^(ADRESSE|ADDRESS)[\s:.-]*/i, '')
-       .trim()
-    );
-  };
+  const cleanAddrLine = (l) => normalizePostalCode(cleanAddressFragment(l));
 
   if (idxCp !== -1) {
     const addrParts = [];
@@ -961,14 +993,24 @@ function parsePermisQuebec(rawText) {
     if (permisRegex.test(rawLine)) continue;
     if (excluded.test(rawLine)) continue;
 
-    const mField1 = rawLine.match(/^(?:1|NOM)[\s.):\-]+(.+)$/i);
-    const mField2 = rawLine.match(/^(?:2|PR[EÉ]NOM)[\s.):\-]+(.+)$/i);
+    // Retire un préfixe parasite unique en début de ligne avant d'évaluer le nom
+    const withoutLeadingArtifact = rawLine.replace(/^(?:[SP8])\s+(?=[A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ]{2,})/i, '').trim();
 
-    const cleanNamePart = (str) => str
-      .replace(/^[^A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ]+/i, '')
-      .replace(/[^A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ'-]+$/i, '')
-      .replace(/\s+/g, ' ')
-      .trim();
+    const mField1 = withoutLeadingArtifact.match(/^(?:1|NOM)[\s.):\-]+(.+)$/i);
+    const mField2 = withoutLeadingArtifact.match(/^(?:2|PR[EÉ]NOM)[\s.):\-]+(.+)$/i);
+
+    const cleanNamePart = (str) => {
+      let s = str
+        .replace(/^[^A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ]+/i, '')
+        .replace(/[^A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ' -]+$/i, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      // Retire un préfixe parasite isolé ("S " ou "P ") devant un mot de 2+ lettres
+      s = s.replace(/^(?:[SP])\s+(?=[A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ]{2,})/i, '').trim();
+      // Retire un caractère isolé en fin de chaîne (ex: " p")
+      s = s.replace(/\s+[A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ]$/i, '').trim();
+      return s;
+    };
 
     if (mField1) {
       const val = cleanNamePart(mField1[1]);
@@ -985,7 +1027,7 @@ function parsePermisQuebec(rawText) {
       }
     }
 
-    const cleaned = cleanNamePart(rawLine);
+    const cleaned = cleanNamePart(withoutLeadingArtifact);
     if (
       cleaned.length >= 2 &&
       cleaned.length <= 40 &&
@@ -1009,6 +1051,7 @@ function parsePermisQuebec(rawText) {
     result.nom = candidateNames[0];
     result.prenom = explicitPrenom;
   } else if (candidateNames.length >= 2) {
+    // Sur le permis du Québec, la première ligne nominale est le nom de famille, la suivante est le prénom
     result.nom = candidateNames[0];
     result.prenom = candidateNames[1];
   } else if (candidateNames.length === 1) {
@@ -1816,6 +1859,7 @@ $('#btn-clear').addEventListener('click', () => {
     $$('.field-auto').forEach(e => e.classList.remove('field-auto'));
     $('#badge-auto-acheteur').style.display = 'none';
     $('#badge-auto-veh').style.display = 'none';
+    delete $('#f-sig-acheteur-nom').dataset.manualEdit;
   }
 });
 
@@ -1900,6 +1944,7 @@ function buildContractHTML(d) {
   const gc = (k, val) => (d[k] || []).includes(val) ? '[X]' : '[ ]';
   const gr = (k, val) => d[k] === val ? '[X]' : '[ ]';
   const dateFR = (k) => d[k] ? formatDateFR(d[k]) : '____/____/______';
+  const nomSignatureAcheteur = (d.sig_acheteur_nom && d.sig_acheteur_nom.trim()) ? d.sig_acheteur_nom : (d.acheteur_nom || '');
 
   return `<!DOCTYPE html>
 <html lang="fr"><head><meta charset="UTF-8">
@@ -2098,7 +2143,7 @@ function buildContractHTML(d) {
     <div class="signature-box" style="flex:1;">
       <strong>ACHETEUR</strong><br>
       <span class="small">Permis : ${g('acheteur_permis').toUpperCase()}</span><br><br>
-      Nom : ${g('sig_acheteur_nom')}<br><br>
+      Nom : ${esc(nomSignatureAcheteur)}<br><br>
       Signature : <span style="font-family:cursive; font-size:14pt;">${g('sig_acheteur_sign')}</span><br><br>
       Date : ${dateFR('sig_acheteur_date')}
     </div>
